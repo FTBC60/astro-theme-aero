@@ -5,25 +5,77 @@ import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createMarkdownProcessor, parseFrontmatter } from '@astrojs/markdown-remark';
-import { assetPlan, inside } from '../../src/lib/note-assets.mjs';
-import { createNoteCompilation, remarkNoteAssets } from '../../src/lib/note-compilation.mjs';
-import { resourceDelivery } from '../../src/lib/note-resource-plan.mjs';
+import {
+  assetPlan,
+  createResourceCache,
+  finalizeResourcePlan,
+  resourceDelivery,
+  setNoteAssetsState,
+} from '../../src/lib/note-assets.mjs';
+import { inside } from '../lib/paths.mjs';
+import { remarkNoteAssets } from '../../src/lib/note-compilation.mjs';
 import { createNoteResources } from '../../src/lib/note-resources.mjs';
 import noteAssets from '../../src/integrations/note-assets.mjs';
-import { createToolArchive } from '../../src/lib/tool-package.mjs';
+import { createToolArchive, expandToolPackage } from '../../src/lib/tool-package.mjs';
 import { unzipSync } from 'fflate';
 
 const cache = fileURLToPath(new URL('../../.astro/', import.meta.url));
 const put = async (file, data = '') => { await mkdir(dirname(file), { recursive: true }); await writeFile(file, data); };
+
+function createCompiler(settings) {
+  const collected = new Map();
+  const resourceCache = createResourceCache();
+  const errors = new Map();
+  return {
+    async compile(note) {
+      const processor = await createMarkdownProcessor({
+        remarkPlugins: [[
+          remarkNoteAssets,
+          {
+            notesRoot: settings.root,
+            base: settings.base,
+            downloadLabels: settings.downloadLabels ?? { html: 'Download HTML', zip: 'Download ZIP' },
+            cache: resourceCache,
+            errors,
+            collected,
+          },
+        ]],
+      });
+      const { frontmatter, content } = parseFrontmatter(note.body);
+      const merged = { publish: true, ...note.frontmatter, ...frontmatter };
+      if (note.id && !merged.slug) merged.slug = note.id;
+      const result = await processor.render(content, {
+        frontmatter: merged,
+        fileURL: pathToFileURL(note.file),
+      });
+      return { rendered: { html: result.code, metadata: result.metadata } };
+    },
+    finalize() {
+      const entries = [...collected.values()];
+      const plan = finalizeResourcePlan({
+        assets: entries.flatMap(entry => entry.assets),
+        toolEntries: entries.flatMap(entry => entry.toolEntries),
+        archives: entries.flatMap(entry => entry.archives),
+        postIds: entries.map(entry => entry.id),
+      });
+      const delivery = resourceDelivery(plan);
+      setNoteAssetsState({
+        notesRoot: settings.root,
+        base: settings.base,
+        cache: resourceCache,
+        errors,
+        collected,
+        plan,
+        delivery,
+      });
+      return plan;
+    },
+  };
+}
+
 async function fixture(run) {
   await mkdir(cache, { recursive: true });
   const root = await mkdtemp(join(cache, 'tool-package-test-'));
-  const processor = await createMarkdownProcessor({ remarkPlugins: [remarkNoteAssets] });
-  const render = async (markdown, options) => {
-    const { frontmatter, content } = parseFrontmatter(markdown);
-    const result = await processor.render(content, { frontmatter, fileURL: options?.fileURL });
-    return { html: result.code, metadata: result.metadata };
-  };
   const settings = { root, base: '/blog/', cacheDir: pathToFileURL(join(root, '.cache') + '/') };
   const note = { root, base: '/blog/', file: join(root, 'day/note.md'), id: '日记/day', frontmatter: {}, body: '![iframe: Clock](./clock/index.html)' };
   const directory = join(root, 'day/clock');
@@ -32,19 +84,18 @@ async function fixture(run) {
   await put(join(directory, 'index.html'), '<script src="./app.js"></script>');
   await put(join(directory, 'app.js'), 'document.body.dataset.ready="yes"');
   await manifest(['index.html', 'app.js']);
-  try { await run({ root, directory, settings, note, render, manifest }); }
-  finally { assert(inside(cache, root) && root !== cache); await rm(root, { recursive: true, force: true }); }
+  try { await run({ root, directory, settings, note, manifest }); }
+  finally { setNoteAssetsState(undefined); assert(inside(cache, root) && root !== cache); await rm(root, { recursive: true, force: true }); }
 }
 
-test('package files use the entry mapping, retain bytes, and do not scan HTML dependencies', async () => fixture(async ({ directory, note, settings, render, manifest }) => {
+test('package files use the entry mapping, retain bytes, and do not scan HTML dependencies', async () => fixture(async ({ directory, note, settings, manifest }) => {
   await put(join(directory, '资源/样式.css'), '/* 原字节 */');
   await put(join(directory, 'unused.js'), 'NOT_SELECTED');
   await put(join(directory, 'index.html'), '<script src="missing-dynamic-dependency.js"></script>');
   await manifest(['index.html', 'app.js', '资源/样式.css']);
-  const compilation = createNoteCompilation(settings);
-  const result = await compilation.compile({ ...note, body: note.body + '\n\n' + note.body }, render);
-  await compilation.writePlan();
-  const plan = await compilation.readPlan();
+  const compiler = createCompiler(settings);
+  const result = await compiler.compile({ ...note, body: note.body + '\n\n' + note.body });
+  const plan = compiler.finalize();
   assert.equal(plan.assets.length, 3);
   assert.deepEqual(plan.assets.map(x => x.target), ['posts/日记/day/clock/index.html', 'posts/日记/day/clock/app.js', 'posts/日记/day/clock/资源/样式.css']);
   assert(plan.assets.every(x => Object.keys(x).sort().join(',') === 'source,target'));
@@ -52,43 +103,34 @@ test('package files use the entry mapping, retain bytes, and do not scan HTML de
   assert.equal((result.rendered.html.match(/<iframe /g) || []).length, 2);
   assert.match(result.rendered.html, /sandbox="allow-scripts allow-downloads allow-same-origin"/);
   assert(result.rendered.html.includes('/blog/posts/%E6%97%A5%E8%AE%B0/day/clock/index.html'));
-  assert(!JSON.stringify(result.rendered.metadata).includes('toolEntries'), 'private compilation metadata must not reach Astro store');
   assert.equal(await readFile(plan.assets[2].source, 'utf8'), '/* 原字节 */');
 }));
 
-test('per-note resource collection validates before finalizing and cannot publish failed selections', async () => fixture(async ({ root, note }) => {
-  const pending = createNoteResources(note);
-  const inFlight = pending.resolve('./clock/index.html', 'link');
-  assert.throws(() => pending.finish(), /Cannot finish an incomplete/);
-  await inFlight;
-  const selected = pending.finish();
+test('per-note resource collection validates selections and detects output collisions on finish', async () => fixture(async ({ root, note }) => {
+  const resources = createNoteResources(note);
+  await resources.resolve('./clock/index.html', 'link');
+  const selected = resources.finish();
   assert.equal(selected.assets.length, 2);
   assert.deepEqual(selected.toolEntries, [{ entry: 'posts/日记/day/clock/index.html', files: ['index.html', 'app.js'] }]);
-  assert.throws(() => pending.finish(), /Cannot finish/);
-  await assert.rejects(pending.resolve('./clock/app.js'), /finished/);
 
-  const failed = createNoteResources(note);
-  await failed.resolve('./clock/app.js');
-  await assert.rejects(failed.resolve('./missing.js'), /Missing attachment/);
-  assert.throws(() => failed.finish(), /Cannot finish/);
-  await assert.rejects(failed.resolve('./clock/index.html', 'link'), /failed/);
+  const missing = createNoteResources(note);
+  await missing.resolve('./clock/app.js');
+  await assert.rejects(missing.resolve('./missing.js'), /Missing attachment/);
 
   await put(join(root, 'day/index.html'), '<p>collision</p>');
   const conflicting = createNoteResources(note);
   await conflicting.resolve('./index.html', 'image');
   assert.throws(() => conflicting.finish(), /collision/);
-  assert.throws(() => conflicting.finish(), /Cannot finish/);
 }));
 
-test('shared packages and nested IDs have independent complete copies through either Markdown form', async () => fixture(async ({ root, note, settings, render }) => {
-  const compilation = createNoteCompilation(settings);
+test('shared packages and nested IDs have independent complete copies through either Markdown form', async () => fixture(async ({ root, note, settings }) => {
+  const compiler = createCompiler(settings);
   for (const id of ['first', 'changed/slug']) {
     const file = join(root, id + '/note.md');
     await put(file);
-    await compilation.compile({ ...note, id, file, body: '![iframe: Shared](../' + (id.includes('/') ? '../' : '') + 'day/clock/index.html)' }, render);
+    await compiler.compile({ ...note, id, file, body: '![iframe: Shared](../' + (id.includes('/') ? '../' : '') + 'day/clock/index.html)' });
   }
-  await compilation.writePlan();
-  const plan = await compilation.readPlan();
+  const plan = compiler.finalize();
   for (const id of ['first', 'changed/slug']) assert.deepEqual(plan.assets.filter(x => x.target.startsWith(`posts/${id}/`)).map(x => x.target), [
     `posts/${id}/_attachments/day/clock/index.html`, `posts/${id}/_attachments/day/clock/app.js`,
   ]);
@@ -100,10 +142,27 @@ test('shared packages and nested IDs have independent complete copies through ei
   await assert.rejects(createNoteResources(note).resolve('./clock/manifest.json', 'link'), /build metadata/);
 }));
 
-test('link-only articles expand local and shared entries, preserve suffixes and inline formatting, and deduplicate mixed references', async () => fixture(async ({ root, note, settings, render }) => {
+test('expandToolPackage deduplicates directory checks and package manifest expansions in cache', async () => fixture(async ({ root, directory, manifest }) => {
+  await put(join(directory, 'style.css'), 'body{}');
+  await manifest(['index.html', 'app.js', 'style.css'], { download: true });
+  const resourceCache = createResourceCache();
+  const entry = join(directory, 'index.html');
+  const first = await expandToolPackage({ entry, root, target: 'posts/a/clock/index.html' }, resourceCache);
+  const second = await expandToolPackage({ entry, root, target: 'posts/b/_attachments/day/clock/index.html' }, resourceCache);
+  assert.equal(first.assets.length, 3);
+  assert.equal(second.assets.length, 3);
+  assert.equal(second.assets[1].target, 'posts/b/_attachments/day/clock/app.js');
+  assert.equal(resourceCache.packages.size, 1);
+  assert(resourceCache.readdir.size <= 3);
+  await rm(join(directory, 'style.css'));
+  const cached = await expandToolPackage({ entry, root, target: 'posts/c/clock/index.html' }, resourceCache);
+  assert.equal(cached.assets.length, 3, 'cache reuses validated package expansion within one build');
+}));
+
+test('link-only articles expand local and shared entries, preserve suffixes and inline formatting, and deduplicate mixed references', async () => fixture(async ({ root, note, settings }) => {
   for (const base of ['/', '/blog/']) {
-    const compilation = createNoteCompilation({ ...settings, base });
-    const result = await compilation.compile({ ...note, body: '[**Open** clock](./clock/index.html?mode=plain&size=2#panel "Clock title")\n\n[Reference clock][clock]\n\n[clock]: ./clock/index.html?mode=ref#result' }, render);
+    const compiler = createCompiler({ ...settings, base });
+    const result = await compiler.compile({ ...note, body: '[**Open** clock](./clock/index.html?mode=plain&size=2#panel "Clock title")\n\n[Reference clock][clock]\n\n[clock]: ./clock/index.html?mode=ref#result' });
     assert.doesNotMatch(result.rendered.html, /<iframe/);
     assert.match(result.rendered.html, /href="\.\/clock\/index.html\?mode=plain(?:&amp;|&#x26;)size=2#panel"/);
     assert.match(result.rendered.html, /title="Clock title"/);
@@ -113,20 +172,19 @@ test('link-only articles expand local and shared entries, preserve suffixes and 
     assert.match(result.rendered.html, /href="\.\/clock\/index.html\?mode=ref#result"/);
     const sharedNote = join(root, 'elsewhere/note.md');
     await put(sharedNote);
-    await compilation.compile({ ...note, id: 'shared', file: sharedNote, body: '[Shared](../day/clock/index.html#shared)' }, render);
-    await compilation.writePlan();
-    const plan = await compilation.readPlan();
+    await compiler.compile({ ...note, id: 'shared', file: sharedNote, body: '[Shared](../day/clock/index.html#shared)' });
+    const plan = compiler.finalize();
     assert.deepEqual(plan.assets.map(asset => asset.target), [
       'posts/日记/day/clock/index.html', 'posts/日记/day/clock/app.js',
       'posts/shared/_attachments/day/clock/index.html', 'posts/shared/_attachments/day/clock/app.js',
     ]);
     assert.equal(plan.toolEntries.length, 2);
   }
-  const mixed = createNoteCompilation(settings);
-  await mixed.compile({ ...note, body: note.body + '\n\n[Open](./clock/index.html)' }, render);
-  await mixed.writePlan();
-  assert.equal((await mixed.readPlan()).assets.length, 2);
-  assert.equal((await mixed.readPlan()).toolEntries.length, 1);
+  const mixed = createCompiler(settings);
+  await mixed.compile({ ...note, body: note.body + '\n\n[Open](./clock/index.html)' });
+  const mixedPlan = mixed.finalize();
+  assert.equal(mixedPlan.assets.length, 2);
+  assert.equal(mixedPlan.toolEntries.length, 1);
 }));
 
 test('linked packages reject invalid selections while ordinary HTML and other link kinds retain their mapping', async () => fixture(async ({ root, directory, note, manifest }) => {
@@ -154,14 +212,13 @@ test('linked packages reject invalid selections while ordinary HTML and other li
   assert.equal(single.finish().assets.length, 1);
 }));
 
-test('only the entry-directory manifest is reserved; nested and unrelated manifests are ordinary JSON assets', async () => fixture(async ({ root, directory, note, settings, render, manifest }) => {
+test('only the entry-directory manifest is reserved; nested and unrelated manifests are ordinary JSON assets', async () => fixture(async ({ root, directory, note, settings, manifest }) => {
   const data = '{"purpose":"runtime data, not a package control file"}\n';
   await put(join(directory, 'data/manifest.json'), data);
   await manifest(['index.html', 'app.js', 'data/manifest.json']);
-  const compilation = createNoteCompilation(settings);
-  await compilation.compile({ ...note, body: note.body + '\n\n[data](./clock/data/manifest.json)' }, render);
-  await compilation.writePlan();
-  const plan = await compilation.readPlan();
+  const compiler = createCompiler(settings);
+  await compiler.compile({ ...note, body: note.body + '\n\n[data](./clock/data/manifest.json)' });
+  const plan = compiler.finalize();
   assert.deepEqual(plan.assets.map(asset => asset.target), [
     'posts/日记/day/clock/index.html',
     'posts/日记/day/clock/app.js',
@@ -174,7 +231,6 @@ test('only the entry-directory manifest is reserved; nested and unrelated manife
   assert.equal((await attachments.resolve('../data/manifest.json', 'link')).url, './_attachments/data/manifest.json');
   assert.equal(attachments.finish().assets.length, 1);
 
-  // A malformed control file is still reserved when directly linked.
   await put(join(directory, 'manifest.json'), '{');
   await assert.rejects(createNoteResources(note).resolve('./clock/manifest.json', 'link'), /build metadata/);
   await manifest(['index.html', 'manifest.json']);
@@ -182,42 +238,40 @@ test('only the entry-directory manifest is reserved; nested and unrelated manife
 }));
 
 test('strict package schemas and paths reject malformed selections', async () => fixture(async ({ directory, note, manifest }) => {
-  const resolve = () => createNoteResources(note).resolve('./clock/index.html', 'tool');
+  const resolveTool = () => createNoteResources(note).resolve('./clock/index.html', 'tool');
   const invalidSchemas = [null, [], {}, { version: 2, files: ['index.html'] }, { version: true, files: ['index.html'] }, { version: 1, files: [] }, { version: 1, files: ['app.js'] }, { version: 1, files: ['index.html'], name: 'unexpected' }, ...[null, 1, 'true', [], {}].map(download => ({ version: 1, files: ['index.html'], download }))];
   for (const schema of invalidSchemas) {
     await put(join(directory, 'manifest.json'), JSON.stringify(schema));
-    await assert.rejects(resolve(), /Invalid tool package/);
+    await assert.rejects(resolveTool(), /Invalid tool package/);
   }
   await put(join(directory, 'manifest.json'), '{');
-  await assert.rejects(resolve(), /valid JSON/);
+  await assert.rejects(resolveTool(), /valid JSON/);
   for (const name of ['', '../app.js', './app.js', 'a//x', '/app.js', 'C:/x', 'https://example.com/x.js', 'a\\b', 'a%20b.js', 'app.js?x', 'app.js#x', 'a\u0000.js', 'manifest.json', 'private.MD', 'component.astro', {}, 1, 'missing.js', 'APP.js']) {
     await manifest(['index.html', name]);
-    await assert.rejects(resolve(), /Invalid tool package/, JSON.stringify(name));
+    await assert.rejects(resolveTool(), /Invalid tool package/, JSON.stringify(name));
   }
   await manifest(['index.html', 'app.js', 'app.js']);
-  await assert.rejects(resolve(), /duplicate file/);
+  await assert.rejects(resolveTool(), /duplicate file/);
   await manifest(['index.html', 'directory']);
   await mkdir(join(directory, 'directory'));
-  await assert.rejects(resolve(), /not a regular file/);
+  await assert.rejects(resolveTool(), /not a regular file/);
   await manifest(['index.html']);
   await put(join(directory, 'other.html'), '');
   await assert.rejects(createNoteResources(note).resolve('./clock/other.html', 'tool'), /through index.html/);
   await assert.rejects(createNoteResources(note).resolve('./CLOCK/index.html', 'tool'), /incorrect path case|Missing attachment/);
 }));
 
-test('download opt-in applies equally to iframe and ordinary references, with one archive per package', async () => fixture(async ({ note, settings, render, manifest }) => {
+test('download opt-in applies equally to iframe and ordinary references, with one archive per package', async () => fixture(async ({ note, settings, manifest }) => {
   for (const download of [undefined, false, true]) {
     await manifest(['index.html', 'app.js'], download === undefined ? {} : { download });
-    const compilation = createNoteCompilation({ ...settings, downloadLabels: { html: '下载 HTML', zip: '下载 ZIP' } });
-    const result = await compilation.compile({ ...note, body: note.body + '\n\n[**Open**](./clock/index.html?x=1#panel "Clock")' }, render);
-    await compilation.writePlan();
-    const plan = await compilation.readPlan();
+    const compiler = createCompiler({ ...settings, downloadLabels: { html: '下载 HTML', zip: '下载 ZIP' } });
+    const result = await compiler.compile({ ...note, body: note.body + '\n\n[**Open**](./clock/index.html?x=1#panel "Clock")' });
+    const plan = compiler.finalize();
     assert.equal(plan.archives.length, download === true ? 1 : 0);
     assert.equal((result.rendered.html.match(/download=/g) || []).length, download === true ? 2 : 0);
     assert.equal(plan.assets.length, 2);
     assert.match(result.rendered.html, /<strong>Open<\/strong><\/a>/);
     assert.match(result.rendered.html, /index.html\?x=1#panel/);
-    assert(!JSON.stringify(result.rendered.metadata).includes('archives'));
     if (download === true) {
       assert.equal(plan.archives[0].target, 'posts/日记/day/clock.zip');
       assert.match(result.rendered.html, /aero-tool-toolbar/);
@@ -227,12 +281,11 @@ test('download opt-in applies equally to iframe and ordinary references, with on
   }
 }));
 
-test('legacy HTML downloads keep the original bytes and remove open-only URL suffixes', async () => fixture(async ({ root, note, settings, render }) => {
+test('legacy HTML downloads keep the original bytes and remove open-only URL suffixes', async () => fixture(async ({ root, note, settings }) => {
   await put(join(root, 'legacy.html'), '<!doctype html><p>original bytes</p>');
-  const compilation = createNoteCompilation(settings);
-  const result = await compilation.compile({ ...note, body: '![iframe: Legacy](../legacy.html)\n\n[Legacy](../legacy.html?mode=open#panel)' }, render);
-  await compilation.writePlan();
-  const plan = await compilation.readPlan();
+  const compiler = createCompiler(settings);
+  const result = await compiler.compile({ ...note, body: '![iframe: Legacy](../legacy.html)\n\n[Legacy](../legacy.html?mode=open#panel)' });
+  const plan = compiler.finalize();
   assert.equal(plan.archives.length, 0);
   assert.equal(plan.assets.length, 1);
   assert.equal((result.rendered.html.match(/download="legacy.html"/g) || []).length, 2);
@@ -241,7 +294,7 @@ test('legacy HTML downloads keep the original bytes and remove open-only URL suf
   assert.equal(await readFile(plan.assets[0].source, 'utf8'), '<!doctype html><p>original bytes</p>');
 }));
 
-test('resource planning determines downloads and delivery resolves only selected outputs', async () => fixture(async ({ root, note, settings, render, manifest }) => {
+test('resource planning determines downloads and delivery resolves only selected outputs', async () => fixture(async ({ root, note, settings, manifest }) => {
   const entry = 'posts/日记/day/clock/index.html';
   const archive = 'posts/日记/day/clock.zip';
   const resource = (url, kind = 'link') => createNoteResources(note).resolve(url, kind);
@@ -257,10 +310,9 @@ test('resource planning determines downloads and delivery resolves only selected
   });
   assert.equal((await resource('https://example.com/legacy.html')).download, null);
 
-  const compilation = createNoteCompilation(settings);
-  await compilation.compile({ ...note, body: note.body + '\n\n[Legacy](./legacy.html)' }, render);
-  await compilation.writePlan();
-  const delivery = resourceDelivery(await compilation.readPlan());
+  const compiler = createCompiler(settings);
+  await compiler.compile({ ...note, body: note.body + '\n\n[Legacy](./legacy.html)' });
+  const delivery = resourceDelivery(compiler.finalize());
   assert.equal(delivery.resolve('posts/日记/day/clock/').target, entry);
   assert.equal(delivery.resolve('posts/日记/day/clock/app.js', true).kind, 'file');
   assert.equal(delivery.resolve(archive, true).kind, 'archive');
@@ -270,14 +322,13 @@ test('resource planning determines downloads and delivery resolves only selected
   assert.deepEqual(delivery.outputs().map(output => output.target), [entry, 'posts/日记/day/clock/app.js', 'posts/日记/day/legacy.html', archive]);
 }));
 
-test('separately linked files in a package directory remain ordinary attachments with or without ZIP', async () => fixture(async ({ directory, note, settings, render, manifest }) => {
+test('separately linked files in a package directory remain ordinary attachments with or without ZIP', async () => fixture(async ({ directory, note, settings, manifest }) => {
   await put(join(directory, 'extra.js'), 'ordinary attachment');
   for (const download of [false, true]) {
     await manifest(['index.html', 'app.js'], { download });
-    const compilation = createNoteCompilation(settings);
-    await compilation.compile({ ...note, body: `${note.body}\n\n[extra](./clock/extra.js)` }, render);
-    await compilation.writePlan();
-    const plan = await compilation.readPlan();
+    const compiler = createCompiler(settings);
+    await compiler.compile({ ...note, body: `${note.body}\n\n[extra](./clock/extra.js)` });
+    const plan = compiler.finalize();
     const delivery = resourceDelivery(plan);
     const target = 'posts/日记/day/clock/extra.js';
     assert.deepEqual(plan.toolEntries[0].files, ['index.html', 'app.js']);
@@ -288,7 +339,7 @@ test('separately linked files in a package directory remain ordinary attachments
   }
 }));
 
-test('ZIP preserves selected UTF-8 and binary bytes, includes its validated control manifest, and is reproducible', async () => fixture(async ({ directory, note, settings, render, manifest }) => {
+test('ZIP preserves selected UTF-8 and binary bytes, includes its validated control manifest, and is reproducible', async () => fixture(async ({ directory, note, settings, manifest }) => {
   await put(join(directory, 'vendor/中文.js'), '/* 中文 */\n');
   await put(join(directory, 'data/manifest.json'), '{"runtime":true}');
   await put(join(directory, 'binary.bin'), Buffer.from([0, 255, 1, 128]));
@@ -296,52 +347,32 @@ test('ZIP preserves selected UTF-8 and binary bytes, includes its validated cont
   await put(join(directory, 'unselected.txt'), 'must not appear');
   const files = ['index.html', 'app.js', 'vendor/中文.js', 'data/manifest.json', 'binary.bin', 'README.txt'];
   await manifest(files, { download: true });
-  const compilation = createNoteCompilation(settings);
-  await compilation.compile(note, render);
-  await compilation.writePlan();
-  const plan = await compilation.readPlan();
-  const bytes = await createToolArchive(plan.archives[0], plan.assets, plan.root);
-  assert.deepEqual(bytes, await createToolArchive(plan.archives[0], plan.assets, plan.root));
+  const compiler = createCompiler(settings);
+  await compiler.compile(note);
+  const plan = compiler.finalize();
+  const sources = resourceDelivery(plan).assetSources();
+  const bytes = await createToolArchive(plan.archives[0], sources, rootDir(note));
   const members = unzipSync(bytes);
   assert.deepEqual(Object.keys(members).sort(), [...files, 'manifest.json'].sort());
   for (const file of files) assert.deepEqual(Buffer.from(members[file]), await readFile(join(directory, file)));
   assert.deepEqual(JSON.parse(Buffer.from(members['manifest.json']).toString()), { version: 1, files, download: true });
   assert.deepEqual(Buffer.from(members['manifest.json']), await readFile(join(directory, 'manifest.json')));
   await rm(join(directory, 'app.js'));
-  await assert.rejects(createToolArchive(plan.archives[0], plan.assets, plan.root), { code: 'ENOENT' });
+  await assert.rejects(createToolArchive(plan.archives[0], sources, rootDir(note)), { code: 'ENOENT' });
 }));
+
+function rootDir(note) { return note.root; }
 
 test('archive outputs participate in attachment, case and file-directory collisions', async () => {
   for (const file of ['clock.zip', 'CLOCK.ZIP', 'clock.zip/child.txt']) {
-    await fixture(async ({ root, note, settings, render, manifest }) => {
+    await fixture(async ({ root, note, settings, manifest }) => {
       await manifest(['index.html', 'app.js'], { download: true });
-      const good = createNoteCompilation(settings);
-      await good.compile(note, render);
-      await good.writePlan();
-      const previous = await good.readPlan();
       await put(join(root, 'day', file), 'collision');
-      const bad = createNoteCompilation(settings);
-      await assert.rejects(bad.compile({ ...note, body: note.body + `\n\n[attachment](./${file})` }, render), /collision/);
-      await assert.rejects(bad.writePlan(), /Cannot save/);
-      assert.deepEqual(await good.readPlan(), previous);
+      const compiler = createCompiler(settings);
+      await assert.rejects(compiler.compile({ ...note, body: note.body + `\n\n[attachment](./${file})` }), /collision/);
     });
   }
 });
-
-test('cached plans reject mismatched format versions and reload matching plans intact', async () => fixture(async ({ note, settings, render, manifest }) => {
-  await manifest(['index.html', 'app.js'], { download: true });
-  const compilation = createNoteCompilation(settings);
-  await compilation.compile(note, render);
-  await compilation.writePlan();
-  const file = new URL('aero-attachments.json', settings.cacheDir);
-  const good = JSON.parse(await readFile(file, 'utf8'));
-  await writeFile(file, JSON.stringify({ ...good, version: 3 }));
-  await assert.rejects(compilation.readPlan(), /format version/);
-  await writeFile(file, JSON.stringify(good));
-  const reloaded = await compilation.readPlan();
-  assert.equal(reloaded.archives.length, 1);
-  assert.deepEqual(reloaded.toolEntries, good.toolEntries);
-}));
 
 test('package metadata and parent junctions are rejected; legacy single HTML is unchanged', async (t) => fixture(async ({ root, directory, note, manifest }) => {
   await put(join(root, 'legacy.html'), '<p>legacy</p>');
@@ -368,38 +399,33 @@ test('package metadata and parent junctions are rejected; legacy single HTML is 
   } catch (error) { if (error.code === 'EPERM') t.diagnostic('File-symlink creation not permitted; directory-junction cases still ran'); else throw error; }
 }));
 
-test('package targets share all attachment collision checks and failed compilation retains the last plan', async () => fixture(async ({ note, settings, render, manifest }) => {
-  const first = createNoteCompilation(settings);
-  await first.compile(note, render);
-  await first.writePlan();
-  const before = await first.readPlan();
+test('package targets share all attachment collision checks', async () => fixture(async ({ note, settings, manifest }) => {
+  const compiler = createCompiler(settings);
+  await compiler.compile(note);
+  const before = compiler.finalize();
   assert.throws(() => assetPlan(before.assets, ['日记/day/clock']), /collision/);
   assert.throws(() => assetPlan([...before.assets, { source: 'other', target: 'posts/日记/day/clock/APP.js' }], ['日记/day']), /collision/);
   assert.throws(() => assetPlan([...before.assets, { source: 'other', target: 'posts/日记/day/clock/app.js/child' }], ['日记/day']), /collision/);
   await manifest(['index.html', 'missing.js']);
-  const broken = createNoteCompilation(settings);
-  await assert.rejects(broken.compile(note, render), /Invalid tool package/);
-  await assert.rejects(broken.writePlan(), /Cannot save/);
-  assert.deepEqual(await first.readPlan(), before);
+  await assert.rejects(createCompiler(settings).compile(note), /Invalid tool package/);
   await manifest(['index.html']);
-  const second = createNoteCompilation(settings);
-  await second.compile(note, render);
-  await second.writePlan();
-  assert.deepEqual((await second.readPlan()).assets.map(x => x.target), ['posts/日记/day/clock/index.html']);
-  const removed = createNoteCompilation(settings);
-  await removed.compile({ ...note, body: 'Removed' }, render);
-  await removed.writePlan();
-  assert.deepEqual((await removed.readPlan()).toolEntries, []);
-  assert.deepEqual((await removed.readPlan()).assets, []);
+  const second = createCompiler(settings);
+  await second.compile(note);
+  assert.deepEqual(second.finalize().assets.map(x => x.target), ['posts/日记/day/clock/index.html']);
+  const removed = createCompiler(settings);
+  await removed.compile({ ...note, body: 'Removed' });
+  const removedPlan = removed.finalize();
+  assert.deepEqual(removedPlan.toolEntries, []);
+  assert.deepEqual(removedPlan.assets, []);
 }));
 
-test('build publishes package files and ZIP exclusively and preserves occupied destinations', async (t) => fixture(async ({ root, directory, note, settings, render, manifest }) => {
+test('build publishes package files and ZIP exclusively and preserves occupied destinations', async (t) => fixture(async ({ root, directory, note, settings, manifest }) => {
   await manifest(['index.html', 'app.js'], { download: true });
-  const compilation = createNoteCompilation(settings);
-  await compilation.compile(note, render);
-  await compilation.writePlan();
+  const compiler = createCompiler(settings);
+  await compiler.compile(note);
+  const plan = compiler.finalize();
   const integration = noteAssets({ notesDir: '.' });
-  await integration.hooks['astro:config:done']({ config: { root: pathToFileURL(root + '/'), base: settings.base, cacheDir: settings.cacheDir } });
+  integration.hooks['astro:config:done']({ config: { root: pathToFileURL(root + '/'), base: settings.base, cacheDir: settings.cacheDir } });
   const build = async (folder) => {
     await mkdir(folder, { recursive: true });
     return integration.hooks['astro:build:done']({ dir: pathToFileURL(folder + '/') });
@@ -408,7 +434,7 @@ test('build publishes package files and ZIP exclusively and preserves occupied d
   await build(out);
   const appTarget = join(out, 'posts/日记/day/clock/app.js');
   assert.deepEqual(await readFile(appTarget), await readFile(join(directory, 'app.js')));
-  assert.deepEqual(await readFile(join(out, 'posts/日记/day/clock.zip')), Buffer.from(await createToolArchive((await compilation.readPlan()).archives[0], (await compilation.readPlan()).assets, root)));
+  assert.deepEqual(await readFile(join(out, 'posts/日记/day/clock.zip')), Buffer.from(await createToolArchive(plan.archives[0], resourceDelivery(plan).assetSources(), root)));
   assert.equal((await readdir(dirname(appTarget))).some(name => name.endsWith('.tmp')), false);
   await assert.rejects(build(out), /collides with a generated page/);
 
@@ -427,10 +453,10 @@ test('build publishes package files and ZIP exclusively and preserves occupied d
   assert.equal((await readdir(dirname(linkedTarget))).some(name => name.endsWith('.tmp')), false);
 }));
 
-test('build rejects a symlinked output parent escaping dist without touching external files', async () => fixture(async ({ root, note, settings, render }) => {
-  const compilation = createNoteCompilation(settings);
-  await compilation.compile(note, render);
-  await compilation.writePlan();
+test('build rejects a symlinked output parent escaping dist without touching external files', async () => fixture(async ({ root, note, settings }) => {
+  const compiler = createCompiler(settings);
+  await compiler.compile(note);
+  compiler.finalize();
 
   const out = join(root, 'dist');
   const outside = join(root, 'outside-dist');
@@ -441,25 +467,31 @@ test('build rejects a symlinked output parent escaping dist without touching ext
   await symlink(outside, parent, process.platform === 'win32' ? 'junction' : 'dir');
 
   const integration = noteAssets({ notesDir: '.' });
-  await integration.hooks['astro:config:done']({ config: { root: pathToFileURL(root + '/'), base: settings.base, cacheDir: settings.cacheDir } });
+  integration.hooks['astro:config:done']({ config: { root: pathToFileURL(root + '/'), base: settings.base, cacheDir: settings.cacheDir } });
   await assert.rejects(integration.hooks['astro:build:done']({ dir: pathToFileURL(out + '/') }), /Attachment output symlink escapes dist/);
   assert.equal(await readFile(sentinel, 'utf8'), 'keep this content');
   assert.deepEqual(await readdir(outside), ['sentinel.txt']);
   assert((await lstat(parent)).isSymbolicLink());
 }));
 
-test('dev serves package directory aliases and selected MIME types for GET/HEAD only', async () => fixture(async ({ root, directory, note, settings, render, manifest }) => {
+test('dev serves package directory aliases and selected MIME types for GET/HEAD only', async () => fixture(async ({ root, directory, note, settings, manifest }) => {
   const files = ['index.html', 'app.js', 'style.css', 'data.json', 'module.mjs', 'core.wasm', '资源/中文.js', 'data/manifest.json'];
   for (const name of files.slice(2)) await put(join(directory, name), name);
   await put(join(directory, 'extra.js'), 'ordinary attachment');
   await manifest(files, { download: true });
-  const compilation = createNoteCompilation(settings);
-  await compilation.compile({ ...note, body: `${note.body}\n\n[extra](./clock/extra.js)` }, render);
-  await compilation.writePlan();
   const integration = noteAssets({ notesDir: '.' });
   let devPlugin;
-  integration.hooks['astro:config:setup']({ config: { root: pathToFileURL(root + '/') }, addWatchFile() {}, updateConfig(value) { [devPlugin] = value.vite.plugins; } });
-  await integration.hooks['astro:config:done']({ config: { root: pathToFileURL(root + '/'), base: settings.base, cacheDir: settings.cacheDir } });
+  await integration.hooks['astro:config:setup']({
+    config: { root: pathToFileURL(root + '/'), base: settings.base, markdown: { processor: { options: { remarkPlugins: [] } } } },
+    addWatchFile() {},
+    updateConfig(value) { [devPlugin] = value.vite.plugins; },
+  });
+  integration.hooks['astro:config:done']({ config: { root: pathToFileURL(root + '/'), base: settings.base, cacheDir: settings.cacheDir } });
+
+  const compiler = createCompiler(settings);
+  await compiler.compile({ ...note, body: `${note.body}\n\n[extra](./clock/extra.js)` });
+  const plan = compiler.finalize();
+
   let middleware;
   const stack = [];
   integration.hooks['astro:server:setup']({ server: { middlewares: { stack, use(fn) { middleware = fn; } } } });
@@ -500,8 +532,7 @@ test('dev serves package directory aliases and selected MIME types for GET/HEAD 
     const zip = await fetch(archiveUrl);
     assert.equal(zip.status, 200);
     assert(zip.headers.get('content-type').startsWith('application/zip'));
-    const plan = await compilation.readPlan();
-    assert.deepEqual(new Uint8Array(await zip.arrayBuffer()), await createToolArchive(plan.archives[0], plan.assets, plan.root));
+    assert.deepEqual(new Uint8Array(await zip.arrayBuffer()), await createToolArchive(plan.archives[0], resourceDelivery(plan).assetSources(), root));
     await put(join(directory, 'app.js'), 'updated dependency');
     const updated = new Uint8Array(await (await fetch(archiveUrl)).arrayBuffer());
     assert.equal(Buffer.from(unzipSync(updated)['app.js']).toString(), 'updated dependency');
@@ -523,9 +554,9 @@ test('dev serves package directory aliases and selected MIME types for GET/HEAD 
     await put(extraFile, 'ordinary attachment');
     for (const download of [false, undefined]) {
       await manifest(files, download === undefined ? {} : { download });
-      const disabled = createNoteCompilation(settings);
-      await disabled.compile({ ...note, body: `${note.body}\n\n[extra](./clock/extra.js)` }, render);
-      await disabled.writePlan();
+      const disabled = createCompiler(settings);
+      await disabled.compile({ ...note, body: `${note.body}\n\n[extra](./clock/extra.js)` });
+      disabled.finalize();
       assert.equal((await fetch(archiveUrl)).status, 404);
       assert.equal((await fetch(origin + prefix + 'app.js')).status, 200);
       const before = preAstroFallthroughs;

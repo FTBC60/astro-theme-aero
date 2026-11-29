@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { extractFrontmatter, parseFrontmatter } from '@astrojs/markdown-remark';
 import { parseDocument } from 'yaml';
 
@@ -31,4 +33,26 @@ export function parseNoteFrontmatter(contents, file) {
     const reason = error instanceof Error ? error.message.split(/\r?\n/)[0] : 'Unknown parsing error';
     throw new Error(`Invalid frontmatter in "${file}": ${reason}`);
   }
+}
+
+/** Return sorted notesDir-relative POSIX paths for Markdown notes with `publish: true`. */
+export function scanPublishedNotes(notesDir) {
+  const files = [];
+  function walk(directory) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue;
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        walk(path);
+      } else if (entry.name.endsWith('.md') && (entry.isFile() || entry.isSymbolicLink())) {
+        const contents = readFileSync(path, 'utf8');
+        const { frontmatter } = parseNoteFrontmatter(contents, path);
+        if (isPublishedNote(frontmatter)) {
+          files.push(relative(notesDir, path).replaceAll('\\', '/'));
+        }
+      }
+    }
+  }
+  walk(notesDir);
+  return files.sort();
 }

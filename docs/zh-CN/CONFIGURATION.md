@@ -118,11 +118,11 @@ export const contentConfig = {
 };
 ```
 
-程序递归读取 `.md` 文件，忽略隐藏文件和隐藏目录，不遍历符号链接目录。成功解析 Frontmatter 后先筛选发布许可，只有顶层小写 `publish` 为布尔真值的笔记才计算 ID、检查重复、校验下方文章元数据并编译正文与附件。无 Frontmatter 或未发布的私人笔记无需填写 `title/date`，不进入文章集合，也不参与 ID 冲突检查；其中缺失的图片不会影响已发布文章。更改目录、删除文章或撤销发布后，下次同步会清除旧内容。使用 `npm run dev` 时，笔记与附件的增删改会触发内容同步。
+程序递归读取 `.md` 文件，忽略隐藏文件和隐藏目录，不遍历符号链接目录。成功解析 Frontmatter 后先筛选发布许可，只有顶层小写 `publish` 为布尔真值的笔记才计算 ID、检查重复、校验下方文章元数据并编译正文与附件。无 Frontmatter 或未发布的私人笔记无需填写 `title/date`，不进入文章集合，也不参与 ID 冲突检查；其中缺失的图片不会影响已发布文章。更改目录、删除文章或撤销发布后，下次同步会清除旧内容。使用 `npm run dev` 时，修改已发布笔记、撤稿（`publish: false`）、删除已加载文章或修改 `src/config/content.config.ts` 会触发刷新，已选中的附件与工具文件按请求读取最新字节；**新建笔记、将未发布笔记改为 `publish: true`（发布状态变更），以及在引用文章本身未修改时更新外部依赖（如工具包 `manifest.json` 增删文件或切换 `download`、被链接笔记修改 `slug` 等），不额外提供热更新机制，手动重启 `npm run dev` 即可生效。**
 
 Frontmatter 语法损坏时，本轮检查/构建失败并报告笔记路径，不静默跳过；开头的 `---` 或 `+++` 没有结束分隔符也视为不完整 Frontmatter。即使损坏文件原本是私人笔记，这条规则仍然适用。失败不会发布新站点，撤稿仍需等待下一次成功构建和部署。
 
-主题不会向笔记目录写入文件；附件清单和缓存写入 Astro 缓存目录，产物写入 `dist/`，因此笔记目录可以只读挂载。发布容器将主题只读挂载在 `/theme`，保留默认配置时，将 NAS 笔记目录挂载到 `/theme/src/content/posts:ro`；`/app` 仅存放工具和依赖。定时构建与部署容器的配置见[部署指南](DEPLOYMENT.md)。
+主题不会向笔记目录写入文件；发布清单、软链工作区与 Astro 原生 Content Store 缓存写入 `.astro/`（容器内位于 `/data`），产物写入 `dist/`，因此笔记目录可以只读挂载。发布容器将主题只读挂载在 `/theme`，保留默认配置时，将 NAS 笔记目录挂载到 `/theme/src/content/posts:ro`；`/app` 仅存放工具和依赖。定时构建与部署容器的配置见[部署指南](DEPLOYMENT.md)。
 
 外部笔记目录不会自动收进主题源码发布包；迁移环境时需要单独准备笔记，并调整 `notesDir`。
 
@@ -209,7 +209,7 @@ cover: ./photo.svg
 
 Obsidian 建议使用“与当前文件相同目录”的附件位置、“相对于当前文件”的链接格式，并关闭 Wiki 链接。`![[附件]]`、笔记嵌入和原始 HTML 中的本地附件路径不属于此次支持范围；请使用标准 Markdown。
 
-自定义 `astro.config.mjs` 的 Markdown 配置时，请保留 `remarkNoteAssets` 及配套 `noteAssets(contentConfig)` integration。缺少配套处理时，即使文章没有附件，也会报 `Incomplete note compilation`，请修复配置后重新检查和构建。附件缓存损坏或与当前笔记目录、部署前缀不符时同样会报错，重新运行内容同步或构建即可生成新计划。
+自定义 `astro.config.mjs` 时，请保留 `noteAssets(contentConfig)` integration（它会自动注入 `remarkNoteAssets`）。缺少该集成会报 `Note compilation requires the noteAssets integration` 或 `Incomplete note compilation`，请修复配置后重新检查和构建。文章所需附件与工具包声明随 Astro Content Store 缓存管理。
 
 ### 嵌入 HTML 工具
 
@@ -249,7 +249,7 @@ Obsidian 建议使用“与当前文件相同目录”的附件位置、“相�
 
 有清单时入口名必须精确为 `index.html`；有清单却损坏、格式错误、版本不支持或文件缺失会阻止检查/构建，不回退到单文件。JSON 采用标准 `JSON.parse` 行为（同名键保留最后值），文件列表重复项会报错。工具包所有文件映射到入口的发布目录，保持包内相对路径；共享引用仍各归所属文章，更新、减项和撤稿在下一次成功构建/部署后生效。
 
-HTML 内用 `./app.js`、`./style.css` 等相对路径，不使用站点根路径。`index.html` 可适应目录规范地址，开发服务器支持已登记包入口的目录地址，以及 JS/MJS、CSS、JSON、WASM 的响应类型。控制清单保留在构建输入和下载归档中。内容同步会生成当前版本的附件计划，作者清单使用 `version: 1`。
+HTML 内用 `./app.js`、`./style.css` 等相对路径，不使用站点根路径。`index.html` 可适应目录规范地址，开发服务器支持已登记包入口的目录地址，以及 JS/MJS、CSS、JSON、WASM 的响应类型。控制清单保留在构建输入和下载归档中；作者清单使用 `version: 1`。
 
 Astro 7 开发预览对跨源资源请求有额外检查。本集成仅提前服务已登记包目录中精确列入附件计划的静态文件；其他源码路径继续受原有保护。这不增加 CORS 许可，跨站请求仍按浏览器 CORS 规则验证。
 

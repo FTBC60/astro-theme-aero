@@ -11,7 +11,7 @@ This directory is included in the Git checkout, but excluded from author source 
 | `npm run test:content` | 笔记编译、附件、发布许可、Frontmatter 和完整 Vault / note compilation, attachments, publication, frontmatter, complete Vault |
 | `npm run test:playlist` | 播放会话、浮层、触摸和生命周期 / playback sessions, panel, touch and lifecycle |
 | `npm run test:resources` | 公开资源规则、源码/站点包、真实隔离发布构建 / public resource selection, source/site archives, isolated Publisher builds |
-| `npm run test:publisher` | 发布流程、快照、锁、失败处理、调度和配置 / publishing, snapshots, locking, failures, schedule and configuration |
+| `npm run test:publisher` | 发布清单、软链构建、锁、失败处理与配置 / publication manifests, symlink builds, locking, failures and configuration |
 | `npm run test:page-images` | 固定 Markdown 页图片与部署前缀 / fixed-page images and deployment base |
 | `node --test tools/test/tool-packages.test.mjs` | 工具包清单、路径、归档内容、冲突和预览中间件 / tool manifests, paths, archive contents, collisions and dev middleware |
 
@@ -77,9 +77,9 @@ The script checks images, navigation/history, retained audio identity, mobile si
 - 作者源码包：正式主题、默认资源、作者示例/文档、正式工具及工程配置；排除本目录与 `docs/adr/`、`docs/architecture/` 等开发资料。仅打包副本的 `package.json` 移除测试命令。
 - Publisher 镜像：package 文件和正式工具；主题与笔记通过运行时只读挂载读取。本目录不进入 Docker 上下文或镜像。
 
-GitHub keeps developer materials; author archives exclude them and strip test commands only in the staged package manifest. Publisher images contain production tooling and dependencies, with theme/notes mounted at runtime. Build images from the same checkout/archive used by the theme: Publisher compares complete package manifests and lockfiles. Do not mix an archive's stripped manifest with an image built from the full checkout.
+GitHub keeps developer materials; author archives exclude them and strip test commands only in the staged package manifest. Publisher images contain production tooling and dependencies, with theme/notes mounted at runtime. Rebuild the Publisher image when theme dependencies or lockfile change.
 
-`test:resources` verifies selected public resources before actual builds, archive contents, preserved inputs and cleanup. `test:publisher` verifies snapshot retries, fail-fast errors/cancellation, locks, state preservation and configuration. Container scheduling and read-only mounts still require an available Docker/Linux environment; `deploy:dry-run` is a separate Wrangler check.
+`test:resources` verifies selected public resources before actual builds, archive contents, preserved inputs and cleanup. `test:publisher` verifies publication manifests, zero-copy workspace, locks, fail-fast errors and configuration. Linux flock and DSM task scheduling still require an available Docker/Linux environment; `deploy:dry-run` is a separate Wrangler check.
 
 ## 开发决策与模块说明 / Decisions and modules
 
@@ -90,7 +90,7 @@ GitHub keeps developer materials; author archives exclude them and strip test co
 - [变更追溯 / Change history](../../docs/adr/HISTORY.md)
 - [来源与证据边界 / Source evidence](../../docs/adr/SOURCES.md)
 - [笔记编译 / Note compilation](../../docs/architecture/note-compilation.md)
-- [笔记快照 / Notes snapshots](../../docs/architecture/notes-snapshot.md)
+- [笔记快照历史设计（ADR-0024 已取代） / Historical notes snapshot design](../../docs/architecture/notes-snapshot.md)
 - [资源选择 / Resource selection](../../docs/architecture/resource-selection.md)
 - [播放会话 / Playback sessions](../../docs/architecture/playback-session.md)
 - [歌单浮层 / Playlist panel](../../docs/architecture/playlist-panel.md)
@@ -118,4 +118,4 @@ GitHub keeps developer materials; author archives exclude them and strip test co
 
 `npm run export` 保留带提交哈希和可选 `dirty` 标记的本地主题包与站点包。`export:release` 要求干净工作区及准确指向 HEAD 的版本标签，输出不含哈希的版本文件名，并生成仅针对主题包的校验文件。CI 仅上传主题包和校验文件，站点包仍可本地生成。`.github/` 保持仓库专用，不进入作者包或 Publisher 镜像。
 
-可在 Actions 页面手动运行工作流，输入已存在的版本标签，以重试尚未创建 Release 的失败任务。已发布版本不自动覆盖附件；需要修正交付物时创建新版本。依赖或 package 文件变化后，Publisher 镜像须从主题使用的同一份仓库或主题包重建，保持现有完整文件一致性检查。
+可在 Actions 页面手动运行工作流，输入已存在的版本标签，以重试尚未创建 Release 的失败任务。已发布版本不自动覆盖附件；需要修正交付物时创建新版本。依赖或 package 文件变化后，Publisher 镜像须从主题使用的同一份仓库或主题包重建。

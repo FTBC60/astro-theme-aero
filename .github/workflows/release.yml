@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build (for example v1.5.1)
+        description: Existing version tag to build (for example v1.6.0)
         required: true
         type: string
 
@@ -91,17 +91,22 @@ jobs:
           解压主题包后进入 `astro-theme-aero/`，运行 `npm ci` 和 `npm run dev`，按中英文文档配置博客。
           Extract the theme package, enter `astro-theme-aero/`, run `npm ci` and `npm run dev`, and follow the included guides.
 
-          ### v1.5.1 — Same-origin support for embedded tools
+          ### v1.6.0 — Native Astro pipeline and zero-copy Publisher
 
-          - 为文章中内嵌的单文件及目录包 HTML 工具 iframe 增加 `allow-same-origin`，支持同源 Fetch、WebAssembly 与浏览器存储。原有 Markdown 语法及工具包清单格式保持不变。
-          - Enable `allow-same-origin` for embedded single-file and directory-package HTML tools, allowing same-origin fetch, WebAssembly and browser storage. Existing Markdown syntax and package manifests remain unchanged.
+          - Publisher 改为复用软链工作区，以发布清单、Astro 构建、Wrangler 部署三步完成任务。取消源码和 Vault 全量复制、指纹重复扫描、快照及本地状态文件，减少 NAS 磁盘 I/O。
+          - Publisher now reuses a symlinked workspace to scan published notes, build with Astro, and deploy with Wrangler. Full theme/Vault copies, repeated fingerprint scans, snapshots, and local status files have been removed to reduce NAS disk I/O.
+          - 笔记编译交还 Astro 原生 `glob()` 和 Content Store，文件名由 `tinyglobby.escapePath()` 转义，完整加载时清空缓存以更新工具包和文章互链依赖。
+          - Notes use Astro's native `glob()` and Content Store, `tinyglobby.escapePath()` for safe path patterns, and a clean store on full reloads so external tool and cross-post changes are reflected.
+          - HTML 工具包、附件和内部互链在单次构建中共享缓存，减少目录枚举与重复文件系统调用。
+          - Tool packages, attachments, and internal links reuse per-build caches to reduce repeated directory scans and filesystem operations.
 
-          **安全边界与升级说明 / Trust boundary and upgrade notes**
+          **NAS 升级 / NAS migration**
 
-          - 同时授予 `allow-scripts` 和 `allow-same-origin` 后，同源工具可访问父页面 DOM 及站点存储。请仅发布经过博客作者审查的可信工具；跨源请求仍遵循 CORS。具体工具（如 Ruffle）的浏览器兼容性仍需实测。
-          - With `allow-scripts` and `allow-same-origin` together, same-origin tools can access the parent DOM and site storage. Publish only trusted, author-reviewed tools. Cross-origin requests remain subject to CORS; specific tools such as Ruffle still require browser testing.
-          - 升级后运行 `npm ci`，NAS 用户从实际使用的同一份主题源码重建 Publisher 镜像。
-          - After upgrading, run `npm ci`. NAS users should rebuild the Publisher image from the exact theme source in use.
+          - 容器内定时器已移除。请改用 Synology DSM 任务计划触发 `docker compose run --rm publisher`。Linux 构建/发布任务使用系统 `flock -n` 防止并发。
+          - Container scheduling has been removed. Schedule `docker compose run --rm publisher` with Synology DSM Task Scheduler. Linux jobs now use `flock -n` to prevent concurrent runs.
+          - 按新版 `examples/deployment/compose.yaml` 更新配置，移除 `CRON_SCHEDULE`、`TZ`、`WORKER_NAME` 与常驻 `restart` 设置。升级后执行 `npm ci` 并重建 Publisher Docker 镜像。
+          - Update configuration using the new `examples/deployment/compose.yaml` and remove `CRON_SCHEDULE`, `TZ`, `WORKER_NAME`, and long-running `restart` settings. Run `npm ci` and rebuild the Publisher Docker image after upgrading.
+
 
           The theme package follows ADR-0013: production theme/tools, default assets, author examples and guides; no tests, CI files or developer maintenance records. Verify the download with `SHA256SUMS.txt`.
           NOTES

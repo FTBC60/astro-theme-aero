@@ -184,6 +184,13 @@ L14 用户确认已启用减少动态效果模拟；L167 报告累计 30 次浏�
 
 当前 `static` 工作区可核对 `src/lib/note-compilation.mjs`、`tools/test/content.test.mjs`、`tools/test/tool-packages.test.mjs`、`docs/zh-CN/CONFIGURATION.md` 与 `docs/en/CONFIGURATION.md` 的改动，以及本轮补录的 [ADR-0023](0023-embedded-tools-same-origin-sandbox.md)（并已在 [ADR-0014](0014-static-embedded-tools.md)、[ADR-0016](0016-tool-package-file-manifests.md) 添加修订链接）。本轮自动化验证记录为 `npm run test:release`（166 / 166 项通过）、`npm run check`（91 文件 0 错误/0 警告/0 提示）与 `npm run build`（8 页构建完成）；历史阶段性脚本（`tools/test/embedded-tools/`）与验收文档（`tools/test/validation-docs/`）保持原貌未改写，Ruffle 实际播放兼容性尚未实测。
 
+<a id="s25"></a>
+## S25：Astro 原生内容管线与零复制发布器重构
+
+2026-11-28 的设计与实施记录对应 [ADR-0024](0024-native-astro-pipeline-and-minimal-publisher.md)。源码提交 7848636（原生 Astro 内容管线及零复制发布器）与 7b14639（笔记资源辅助函数及发布配置导入精简）记录最终改动，涵盖 DSM 任务计划替代容器内部调度、Linux flock、复用软链工作区、Content Store 全量重渲染，以及工具包与资源缓存去重。
+
+开发记录显示 Windows 下测试、类型检查与构建已通过。Linux 容器并发锁、Docker 构建与实际 NAS 发布仍需在相应环境验证。以公开仓库本次版本检查与自动化测试结果为后续验收依据。
+
 ## 尚未恢复的材料
 
 - ChatGPT Work 中首次迁移的完整讨论，以及部分早期阶段原始选型过程；本机旧副本从接力开始，Git 最早也是源码导入。

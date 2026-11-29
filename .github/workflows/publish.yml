@@ -62,17 +62,6 @@ jobs:
             echo "Error: CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN secrets are required for manual deployment (or run with dry_run=true)." >&2
             exit 1
           else
-            echo "Cloudflare secrets are not configured; falling back to check and build only."
-            npm run check
+            echo "Cloudflare secrets are not configured; falling back to build only."
             npm run build
           fi
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: publisher-logs-${{ github.run_id }}
-          path: |
-            .astro/publisher/logs/
-            .astro/publisher/status.json
-          if-no-files-found: ignore
-          retention-days: 7

@@ -1,7 +1,8 @@
 import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, posix, relative, sep } from 'node:path';
 import { zipSync } from 'fflate';
-import { inside } from './note-assets.mjs';
+import { createResourceCache, memoize } from './note-assets.mjs';
+import { inside } from '../../tools/lib/paths.mjs';
 
 export function checkedManifest(data, fail) {
   if (!data || typeof data !== 'object' || Array.isArray(data)
@@ -24,56 +25,62 @@ export function checkedManifest(data, fail) {
   return manifest;
 }
 
-// Check actual entries so Windows also enforces case and rejects parent junctions.
-export async function checkedFile(root, file, fail) {
+// Check actual entries using per-build directory and lstat caches.
+export async function checkedFile(root, file, fail, cache = createResourceCache()) {
   const name = relative(root, file);
   if (isAbsolute(name) || name === '..' || name.startsWith(`..${sep}`)) fail('file escapes notesDir');
   let parent = root;
   const parts = name.split(sep);
   for (let index = 0; index < parts.length; index++) {
     const part = parts[index];
-    if (!(await readdir(parent)).includes(part)) fail(`missing file or incorrect path case: ${name}`);
+    const entries = await memoize(cache.readdir, parent, async () => new Set(await readdir(parent)));
+    if (!entries.has(part)) fail(`missing file or incorrect path case: ${name}`);
     parent = join(parent, part);
-    const info = await lstat(parent);
+    const info = await memoize(cache.lstat, parent, () => lstat(parent));
     if (info.isSymbolicLink()) fail(`symbolic links are not supported: ${name}`);
     if (index === parts.length - 1 ? !info.isFile() : !info.isDirectory()) fail(`not a regular file: ${name}`);
   }
   return file;
 }
 
-/** Expand one explicitly referenced package without interpreting runtime dependencies. */
-export async function expandToolPackage({ entry, root, target }) {
+/** Expand one explicitly referenced package, caching verified directory manifests per build. */
+export async function expandToolPackage({ entry, root, target }, cache = createResourceCache()) {
   const directory = dirname(entry);
   const manifest = join(directory, 'manifest.json');
-  try { await lstat(manifest); }
+  try { await memoize(cache.lstat, manifest, () => lstat(manifest)); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
   const fail = (message) => { throw new Error(`Invalid tool package ${manifest}: ${message}`); };
-  await checkedFile(root, manifest, fail);
   if (basename(entry) !== 'index.html') fail('a package must be referenced through index.html');
-  let data;
-  try { data = JSON.parse((await readFile(manifest, 'utf8')).replace(/^\uFEFF/, '')); }
-  catch (error) { fail(`expected valid JSON: ${error.message}`); }
-  const selection = checkedManifest(data, fail);
-  const assets = [];
-  for (const file of selection.files) {
-    const source = await checkedFile(root, join(directory, ...file.split('/')), fail);
-    assets.push({ source, target: posix.join(posix.dirname(target), file) });
-  }
-  return { assets, manifest: selection };
+  const pkg = await memoize(cache.packages, directory, async () => {
+    await checkedFile(root, manifest, fail, cache);
+    let data;
+    try { data = JSON.parse((await readFile(manifest, 'utf8')).replace(/^\uFEFF/, '')); }
+    catch (error) { fail(`expected valid JSON: ${error.message}`); }
+    const selection = checkedManifest(data, fail);
+    const members = await Promise.all(selection.files.map(async (file) => ({
+      file,
+      source: await checkedFile(root, join(directory, ...file.split('/')), fail, cache),
+    })));
+    return { manifest: selection, members };
+  });
+  return {
+    assets: pkg.members.map(({ file, source }) => ({ source, target: posix.join(posix.dirname(target), file) })),
+    manifest: pkg.manifest,
+  };
 }
 
-/** The build and dev server use identical archive bytes, generated from selected files. */
-export async function createToolArchive(archive, assets, root) {
-  const sources = new Map(assets.map(asset => [asset.target, asset.source]));
-  const files = Object.create(null);
+/** Generate deterministic ZIP bytes from pre-indexed source paths. */
+export async function createToolArchive(archive, assetSources, root) {
   const entryDir = posix.dirname(archive.entry);
-  for (const file of [...archive.manifest.files].sort()) {
-    const source = await realpath(sources.get(posix.join(entryDir, file)));
+  const entries = await Promise.all([...archive.manifest.files].sort().map(async (file) => {
+    const source = await realpath(assetSources.get(posix.join(entryDir, file)));
     if (!inside(root, source)) throw new Error(`Cannot create tool archive ${archive.target}: file escapes notesDir`);
-    files[file] = await readFile(source);
-  }
-  const manifestSource = await realpath(join(dirname(sources.get(archive.entry)), 'manifest.json'));
+    return [file, await readFile(source)];
+  }));
+  const manifestSource = await realpath(join(dirname(assetSources.get(archive.entry)), 'manifest.json'));
   if (!inside(root, manifestSource)) throw new Error(`Cannot create tool archive ${archive.target}: manifest escapes notesDir`);
+  const files = Object.create(null);
+  for (const [file, bytes] of entries) files[file] = bytes;
   files['manifest.json'] = await readFile(manifestSource);
   return zipSync(files, { level: 6, mtime: new Date(1980, 0, 1) });
 }

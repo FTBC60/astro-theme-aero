@@ -15,6 +15,12 @@ export function postPath(post: Post): string {
   return `/posts/${post.id.split('/').map(encodeURIComponent).join('/')}/`;
 }
 
+export function postCover(post: Post): string | undefined {
+  const frontmatter = post.rendered?.metadata?.frontmatter as Record<string, unknown> | undefined;
+  const cover = frontmatter?.cover ?? post.data.cover;
+  return typeof cover === 'string' && cover ? cover : undefined;
+}
+
 export function excerpt(post: Post): string {
   const text = post.data.excerpt || post.data.description || (post.body || '')
     .replace(/```[\s\S]*?```/g, ' ')

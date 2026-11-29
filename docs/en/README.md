@@ -6,7 +6,7 @@ An Astro static blog theme based on [hexo-theme-aero](https://github.com/5h1nnN/
 
 ## Download the theme package
 
-Open [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest) and download `astro-theme-aero-v1.3.0-theme.tar.gz` (use the matching version for later releases). This author package contains configurable theme source, default assets, examples, and usage guides. GitHub’s automatic “Source code” archives are full repository snapshots with developer materials; select the asset ending in `-theme.tar.gz`. Extract it, enter `astro-theme-aero/`, then follow the installation steps below. Use `SHA256SUMS.txt` from the same Release to verify download integrity.
+Open [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest) and download `astro-theme-aero-v1.6.0-theme.tar.gz` (use the matching version for later releases). This author package contains configurable theme source, default assets, examples, and usage guides. GitHub’s automatic “Source code” archives are full repository snapshots with developer materials; select the asset ending in `-theme.tar.gz`. Extract it, enter `astro-theme-aero/`, then follow the installation steps below. Use `SHA256SUMS.txt` from the same Release to verify download integrity.
 
 ## Quick start
 
@@ -101,11 +101,11 @@ Run `npm run export` in the theme root. It checks and builds the project, then w
 
 The source archive enumerates tracked files and unignored new files only within the author-delivery allowlist. Uncommitted posts and assets can be included, and a tracked file can still be included after an ignore rule is added; review source contents before sharing. Dependencies, caches, build output, release archives, Git history, and local handoff notes are outside the source delivery scope. Export requires Git, Node.js, npm, and `tar`. The `release/` directory is ignored by Git.
 
-Site exports and Publisher select `public/` resources before building, using the theme's root `.gitignore` file, including `!` exceptions. Matching is case-sensitive and independent of Git tracking. Global Git excludes and `.git/info/exclude` do not participate. Rule files are read but not published. A file cannot be restored with `!` while its parent directory remains excluded; restore the parent first.
+Site exports select `public/` resources before building using the theme's root `.gitignore` file (including `!` exceptions), case-sensitively and independently of Git tracking. Global Git excludes and `.git/info/exclude` do not participate, and `.gitignore` itself is not published. A file cannot be restored with `!` while its parent directory remains excluded; restore the parent first. The Publisher container symlinks the theme's `public/` directly for zero-copy builds.
 
 Export copies selected resources into a temporary directory, checks and builds, and archives that output. Original public files, notes settings, and existing `dist/` are preserved; temporary export files are cleaned up. Regular `dev` / `build` use the original inputs; use site archives or Publisher for delivery.
 
-Source archives omit test and prototype commands from `package.json`. Build the Publisher image from the same checkout or source archive used for the theme so its package files match the toolchain.
+Source archives omit test and prototype commands from `package.json`. Keep the Publisher image's `package.json` and lockfile compatible with the mounted theme when updating dependencies.
 
 ## Features
 

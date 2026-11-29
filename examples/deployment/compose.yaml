@@ -3,11 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    restart: unless-stopped
-    stop_grace_period: 2m
     environment:
-      CRON_SCHEDULE: "0 3 * * *"
-      TZ: "America/Los_Angeles"
       THEME_DIR: "/theme"
       CLOUDFLARE_ACCOUNT_ID: "REPLACE_WITH_ACCOUNT_ID"
       CLOUDFLARE_API_TOKEN: "REPLACE_WITH_API_TOKEN"

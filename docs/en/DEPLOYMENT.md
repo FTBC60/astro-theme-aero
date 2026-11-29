@@ -4,7 +4,7 @@
 
 The theme builds static HTML. Automated publishing generates the site and uploads Worker Static Assets with Wrangler, without SSR, R2, or a database at runtime. Two deployment options are provided:
 
-- **Option 1: Scheduled publishing on Synology (Container Manager)** — For authors keeping notes in a local NAS Obsidian Vault, using read-only bind mounts and a long-running Docker container.
+- **Option 1: Scheduled publishing on Synology (Container + DSM Task Scheduler)** — For authors keeping notes in a local NAS Obsidian Vault, using read-only bind mounts, a one-shot build container, and Synology DSM Task Scheduler.
 - **Option 2: Automated publishing with GitHub Actions** — For authors using the repository as a GitHub Template (or hosting their theme on GitHub) with notes committed to `src/content/posts/`, building and deploying on push or schedule without a NAS.
 
 Both options share the same root `wrangler.json` configuration and `tools/deploy.mjs` check, build, and deployment pipeline.
@@ -16,7 +16,7 @@ Before setting up either option, prepare your Cloudflare credentials and site co
 - Obtain a Cloudflare account ID and an API token with Workers edit access to that account; the official Edit Cloudflare Workers template is a starting point.
 - Set the Worker name, compatibility date, and optional routes in the theme's root `wrangler.json`. Initial deployment can create the Worker; custom domains require the zone to be hosted in the target account and appropriate token permissions. Configure Access in Cloudflare separately.
 
-The theme's root `wrangler.json` is the single source of deployment settings. In Option 1, the container reads `/theme/wrangler.json` on every job (`name` replaces the old Compose `WORKER_NAME`, which no longer overrides anything); in Option 2, GitHub Actions reads `wrangler.json` directly from the repository root. This is standard JSON without comments or trailing commas. Keep the file outside `public/`: it is included in source archives but excluded from the Docker image, staged Astro inputs, and uploaded site.
+The theme's root `wrangler.json` is the single source of deployment settings. In Option 1, the image contains no built-in cron daemon (no `Supercronic`); scheduling is handled by Synology DSM **Control Panel → Task Scheduler** running `docker compose run --rm publisher`, reading `/theme/wrangler.json` on every run (`name` replaces the old Compose `WORKER_NAME`, which no longer overrides anything). In Option 2, GitHub Actions reads `wrangler.json` directly from the repository root. This is standard JSON without comments or trailing commas. Keep the file outside `public/`: it is included in source archives but excluded from the Docker image, staged Astro inputs, and uploaded site.
 
 ```json
 {
@@ -43,9 +43,9 @@ The default template enables `workers_dev: true`, disables preview URLs, and con
 
 Replace the example hostname before publishing. Once a custom domain is bound, you can set `"workers_dev": false` if you want to disable the `*.workers.dev` endpoint. Standard routes can also use strings such as `"routes": ["example.com/diary/*"]` or route objects with `zone_id`/`zone_name`. A single `route` is also accepted; do not combine it with `routes`.
 
-Before building, the publisher only enforces basic structural and safety checks: the file must be a valid JSON object with a non-empty `name`, and `main`, `site`, and `assets.directory` are forbidden. All other fields and schema validations are delegated to the pinned Wrangler version. Omitted optional settings retain Wrangler's semantics instead of being filled in by the publisher.
+The publisher no longer pre-validates or rewrites `wrangler.json`; it passes the file directly to Wrangler (`wrangler deploy --config wrangler.json --assets dist`), delegating all schema and field validation to the pinned Wrangler version.
 
-`assets.directory` is controlled by the publisher and always points at the inspected site output; do not specify it in `wrangler.json`. Worker entry points, custom `build` commands, environments, and database bindings are outside this static workflow. Keep account ID and token in Compose environment variables or GitHub Repository Secrets, not in `wrangler.json`. A job uses one configuration snapshot, so edits during a job take effect on the next job. Missing or invalid configuration fails without falling back to image defaults.
+Do not set `assets.directory` in `wrangler.json` (the publisher supplies it via `--assets`). Keep account ID and token in Compose environment variables or GitHub Repository Secrets, not in `wrangler.json`. Missing or invalid configuration fails directly in Wrangler.
 
 Changes need no container rebuild (Option 1) or workflow change (Option 2): publish once or wait for the schedule. Dry runs do not modify live domains. Wrangler applies routes during real deployment. Pinned Wrangler 4.152.0 skips the corresponding domain/route publication when its list is empty: **omitting routes or setting `routes: []` does not guarantee removing existing bindings**. Remove the last binding in Cloudflare Domains & Routes. Access policies are managed separately.
 
@@ -53,7 +53,7 @@ Changes need no container rebuild (Option 1) or workflow change (Option 2): publ
 
 ## Option 1: Scheduled publishing on Synology
 
-The image is a build tool: `/app` holds fixed dependencies and publisher tools, `THEME_DIR` selects a read-only theme mount (default `/theme`), and `/data` holds writable workspaces, logs, and results. Theme code, configuration, images, playlists, and notes are not installed in the image. Every job reads the mounted theme again, without modifying it or running `npm install` there.
+The image is a build tool: `/app` holds fixed dependencies and publisher tools, `THEME_DIR` selects a read-only theme mount (default `/theme`), and `/data` holds the reused symlink workspace (`workspace/`), built site (`dist/`), publication manifest (`published-notes.json`), and `flock` lock (`publish.lock`). Theme code, configuration, images, playlists, and notes are not installed in the image. Every job reads the mounted theme and notes directly, without modifying them or running `npm install` there.
 
 ### Setup and Compose configuration
 
@@ -66,15 +66,13 @@ If Compose is in a parent project directory with the theme under `./astro-theme-
 
 | Variable | Meaning |
 | --- | --- |
-| `CRON_SCHEDULE` | Five-field cron expression; default `0 3 * * *`. |
-| `TZ` | Scheduling timezone, e.g. `America/Los_Angeles`. The image includes tzdata. |
 | `THEME_DIR` | Container path of the theme mount, default `/theme`. This is not an override for `notesDir`. |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID. |
 | `CLOUDFLARE_API_TOKEN` | API token for deployment. |
 
-Credentials go directly in Compose `environment`. Only placeholder examples belong to the repository. The actual root `compose.yaml`, `publisher-data/`, and `.env*` are Git-ignored, and the Docker build context excludes the actual Compose file.
+Credentials go directly in Compose `environment`. Only placeholder examples belong to the repository. The actual root `compose.yaml`, `publisher-data/`, and `.env*` are Git-ignored, and the Docker build context excludes the actual Compose file. The image no longer uses `CRON_SCHEDULE`, `TZ`, or `restart: unless-stopped`; each container invocation builds, publishes, and exits.
 
-To migrate from an older setup, move the Compose `WORKER_NAME` value to `wrangler.json` as `name`, remove that environment variable, and rebuild the tool image once to install the new reader. Later deployment-setting changes need no rebuild.
+To migrate from an older setup, move the Compose `WORKER_NAME` value to `wrangler.json` as `name`, remove `WORKER_NAME`, `CRON_SCHEDULE`, `TZ`, and `restart: unless-stopped`, and rebuild the tool image once. Later deployment-setting changes need no rebuild.
 
 `notesDir` in the theme's `src/config/content.config.ts` remains the only notes setting. There is no `CONTENT_DIR` override. With the default `./src/content/posts`, mount notes at `/theme/src/content/posts`:
 
@@ -97,40 +95,37 @@ volumes:
 
 Change the source to the NAS directory. Changing `notesDir` also requires changing the matching container target. The nested read-only Vault mount replaces the theme's default notes path. Disabling host-path creation makes a missing NAS directory fail instead of creating an empty one. The container user needs read access to theme and notes, and write access to data. `.dockerignore` permits only dependency manifests and `tools/`; all theme files and notes stay outside the image. A separate `public/audio/` mount is unnecessary because the entire theme is mounted.
 
-Schedules use `TZ`: `0 3 * * *` is daily at 03:00, `0 */6 * * *` every six hours, and `*/15 * * * *` every fifteen minutes. Log timestamps are UTC. Recreate the container after changing environment values, credentials, or mounts.
+Changes to theme configuration, pages, styles, images, audio, playlists, or notes are read by the next run without rebuilding the image. Browsers see changes after publication. Rebuild only when `package.json`, `package-lock.json`, or publisher tools (`tools/`, `Dockerfile`) change via `docker compose build`.
 
-Changes to theme configuration, pages, styles, images, audio, playlists, or notes are read by the next job without rebuilding the image or restarting the scheduler. Browsers see changes after publication. Rebuild only when `package.json`, `package-lock.json`, or publisher tools (`tools/`, `Dockerfile`) change, then run `docker compose up -d --force-recreate`. Jobs compare both theme dependency files with the image copies, ignoring JSON formatting. Missing, invalid, or mismatched files stop publication before checks, builds, or upload and require rebuilding the image.
-
-### First run
+### First run and DSM Task Scheduler
 
 From the NAS project root:
 
 ```sh
 docker compose build
-docker compose run --rm publisher validate
-docker compose run --rm publisher once --dry-run
+docker compose run --rm publisher --dry-run
 ```
 
-`validate` checks the schedule with Supercronic. `once --dry-run` performs real checks, builds, and a Wrangler dry run without upload. Review the logs and HTML/attachments in `publisher-data/site/`, then publish and start scheduling:
+`--dry-run` builds the site and runs `wrangler deploy --dry-run` without uploading. Inspect container logs and `publisher-data/dist/`, then publish directly:
 
 ```sh
-docker compose run --rm publisher once
-docker compose up -d
+docker compose run --rm publisher
 ```
 
-Startup waits for the next schedule and does not publish immediately. Job failures are logged; the scheduler continues. Manual runs from the Container Manager terminal use `node tools/deploy.mjs --dry-run` or `node tools/deploy.mjs`. Manual and scheduled runs share the same lock.
+For recurring scheduled runs, create a **User-defined script** in Synology DSM **Control Panel → Task Scheduler** that executes `docker compose run --rm publisher` in your project directory (you can also pass `--dry-run` or `--build-only` when testing). Each invocation runs `node tools/deploy.mjs` directly and exits on completion or failure; overlapping runs on Linux are rejected immediately by `flock -n /data/publish.lock`.
 
-The container exposes no ports and needs no Docker socket. Node is pinned to 24.22.1, Supercronic to v0.2.51 with SHA-256 verification, and Wrangler/dependencies to the lockfile. Image creation downloads dependencies from Debian, GitHub, and npm; daily runs do not reinstall packages or pull theme updates.
+The container exposes no ports and needs no Docker socket. Node is pinned to 24.22.1, and Wrangler/dependencies are pinned by the lockfile. Image creation pulls the base image and npm dependencies; scheduled runs do not reinstall packages or pull theme updates.
 
 ### Logs and state
 
 The NAS `publisher-data/` directory is mounted at `/data`:
 
-- `logs/`: job and Wrangler logs, retaining roughly the latest thirty files. Job output also appears in Container Manager.
-- `status.json`: latest `published`, `dry-run`, `built`, or `failed` result.
-- `last-success.json`: last successful real deployment, unchanged by failures and dry runs.
-- `site/`: latest inspected candidate, which may not be live and is not an archive of past successful deployments.
-- `runs/`: temporary build workspaces, removed on completion.
+- `published-notes.json`: relative paths of notes with `publish: true` scanned in Task 1.
+- `workspace/`: reused fixed symlink workspace holding Astro's `.astro/` cache.
+- `dist/`: latest built static site output.
+- `publish.lock`: Linux `flock` concurrency lock file.
+
+All job and Wrangler logs stream directly to container stdout/stderr and are viewed via Container Manager or `docker logs`.
 
 With Node.js 24 locally, edit the theme's `wrangler.json`, set the required deployment environment variables, and use `npm run deploy:build`, `npm run deploy:dry-run`, or `npm run deploy`. Without `THEME_DIR`, local publishing reads the tool project's root; set it to build a separate theme directory. Local state defaults to the tool project's `.astro/publisher/`. `PUBLISHER_DATA_DIR` controls writable work data only; the container sets it to `/data`. It never overrides the notes directory.
 
@@ -165,12 +160,12 @@ The workflow uses a `concurrency` group to prevent overlapping deployments and s
 - **Manual run (`workflow_dispatch`)**: Trigger from **Actions → Publish blog → Run workflow**, with an optional `dry_run` checkbox (runs checks, build, and `wrangler deploy --dry-run` without uploading).
 
 Behavior when Cloudflare Secrets are not configured:
-- On `push` and `schedule` in the public template repository (or before you add Secrets / when using Option 1 NAS), the workflow automatically **falls back to `npm run check` and `npm run build` only** so CI verifies compilation without failing.
+- On `push` and `schedule` in the public template repository (or before you add Secrets / when using Option 1 NAS), the workflow automatically **falls back to `npm run build` only** so CI verifies compilation without failing.
 - On a manual `workflow_dispatch` run with `dry_run` unchecked, missing Secrets **fail explicitly** so misconfigured deployments do not succeed silently.
 
 ### 4. Consistency with local and NAS publishing
 
-The workflow invokes `npm run deploy` (and `npm run deploy:dry-run`), sharing the exact same validation and build pipeline described below. Keep Cloudflare Workers Free limits (**25 MiB per file** and **20,000 files**) and Git repository size in mind for `public/audio/`; for larger tracks, use CORS-enabled external HTTPS URLs in `public/audio/playlist.json`. When a workflow run fails, `.astro/publisher/logs/` and `status.json` are uploaded as an artifact named `publisher-logs-<run_id>` (retained for 7 days) when present.
+The workflow invokes `npm run deploy` (and `npm run deploy:dry-run`), sharing the exact same build and deployment pipeline described below. Keep Cloudflare Workers Free limits (**25 MiB per file** and **20,000 files**) and Git repository size in mind for `public/audio/`; for larger tracks, use CORS-enabled external HTTPS URLs in `public/audio/playlist.json`. Run logs stream directly to the GitHub Actions step output.
 
 ---
 
@@ -178,16 +173,13 @@ The workflow invokes `npm run deploy` (and `npm run deploy:dry-run`), sharing th
 
 Whether invoked from Option 1 (container schedule or manual run) or Option 2 (GitHub Actions running `npm run deploy`), a single publication job follows these steps:
 
-1. Acquire a shared lock and validate configuration. Concurrent invocations skip successfully.
-2. Verify theme dependencies against the toolchain, copy `src/`, `public/`, and build configuration into an isolated workspace, and verify the captured dependency files again. Mounted theme tools, dependencies, and Docker/Compose files are not build inputs. Checks and deployment use the runtime's tools. Compare note fingerprints before and after copying, retrying up to three times if notes change.
-3. Point only the temporary copy's notes configuration at its `.notes` snapshot. The original notes and `notesDir` configuration are never written. Relative and absolute source directories use the same flow.
-4. Run Astro check, static build, and attachment handling. Before building, select `public/` with the same rules as site exports: theme-local root `.gitignore` file, including `!` exceptions, with case-sensitive matching independent of Git tracking. Personal Git excludes do not participate, and rule files themselves are not copied.
-5. Require an index page and reject Markdown source, note configuration, symlinks, and special files in the site. Check Workers Free limits of 20,000 files and 25 MiB per file.
-6. Only after successful checks, upload the inspected site with Wrangler. Missing credentials, failed checks, or failed builds prevent upload.
-7. Record the result, remove work files, and release the lock. Deployment failure returns a nonzero exit code and preserves the last successful record.
+1. On Linux, acquire an exclusive non-blocking lock with `flock -n /data/publish.lock`. Concurrent invocations exit nonzero immediately.
+2. Scan Markdown Frontmatter under `notesDir`, collect relative paths with `publish: true`, and write `published-notes.json`.
+3. Run `astro build` through the fixed symlink workspace (`/data/workspace`), loading the manifest entries with Astro's native `glob()` loader into `dist/`.
+4. Deploy `dist/` to Cloudflare Workers via `wrangler deploy --config wrangler.json --assets dist`. Any failure exits nonzero immediately and waits for the next scheduled run.
 
-A hard interruption in Option 1 can leave work files or a lock. The next lock holder removes this program's abandoned `run-*` directories. The lock heartbeat runs every ten seconds; a crashed owner's lock can be reclaimed after about thirty seconds. Normal container shutdown waits for its job, with a two-minute Compose grace period before Docker may force termination.
+If a container is interrupted while holding `/data/publish.lock`, the kernel releases `flock` automatically upon process exit.
 
 If upload fails after a successful dry run, check account scope, Workers permissions, and route permissions. When a network interruption leaves the result uncertain, consult Cloudflare deployment history. Check `wrangler.json` routes, the `workers_dev` switch, and Access settings if the site is inaccessible.
 
-References: [Cloudflare Astro deployment](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/), [Static Assets limits](https://developers.cloudflare.com/workers/platform/limits/#static-assets), [Supercronic](https://github.com/aptible/supercronic).
+References: [Cloudflare Astro deployment](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/), [Static Assets limits](https://developers.cloudflare.com/workers/platform/limits/#static-assets).

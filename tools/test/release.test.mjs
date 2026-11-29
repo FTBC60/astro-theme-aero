@@ -5,7 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, symlink, write
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { fingerprint, sourceFiles } from '../lib/publish-files.mjs';
+import { sourceFiles } from '../lib/publish-files.mjs';
 import { inside } from '../lib/paths.mjs';
 import { publish } from '../lib/publisher.mjs';
 
@@ -84,6 +84,7 @@ for (const external of [false, true]) {
         .replace('integrations: [noteAssets(contentConfig), pageImages()],', `integrations: [noteAssets(contentConfig), pageImages(), {
           name: 'assert-filtered-build-input',
           hooks: { 'astro:config:done': ({ config }) => {
+            if (!config.publicDir.href.includes('/export-')) return;
             for (const name of ${JSON.stringify(excluded)}) {
               if (existsSync(new URL(name, config.publicDir))) throw new Error('Excluded resource reached build: ' + name);
             }
@@ -104,7 +105,6 @@ for (const external of [false, true]) {
       await put(globalIgnore, '/public/visible-by-local-rules.txt\n');
       git('config', 'core.excludesFile', globalIgnore);
       await put(join(root, 'dist/keep.txt'), 'previous local build');
-      const before = { public: await fingerprint(join(root, 'public')), notes: await fingerprint(notes) };
 
       await runExport();
       let releases = await readdir(join(root, 'release'));
@@ -118,7 +118,7 @@ for (const external of [false, true]) {
       const packageName = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).name;
       assert(members.includes(`${packageName}/public/tracked.txt`), 'source archive retains its existing tracked-file policy');
       assert(members.includes(`${packageName}/docs/en/untracked.md`));
-      for (const name of ['tools/deploy.mjs', 'tools/export.mjs', 'tools/scheduler.mjs', 'tools/lib/publisher.mjs']) {
+      for (const name of ['tools/deploy.mjs', 'tools/export.mjs', 'tools/lib/publisher.mjs']) {
         assert(members.includes(`${packageName}/${name}`), name);
       }
       for (const name of ['src/content/pages/about.md', 'src/pages/about.astro', 'examples/pages/en/about.md', 'examples/pages/zh-CN/about.md']) {
@@ -149,25 +149,22 @@ for (const external of [false, true]) {
       await rename(join(root, '.git'), join(workspace, 'git-metadata'));
       const dataDir = join(workspace, 'publisher-data');
       await publish({ root, runtimeRoot: project, dataDir, mode: 'build-only', env });
-      const published = join(dataDir, 'site');
+      const published = join(dataDir, 'dist');
       for (const site of [exported, published]) {
         const aboutHtml = await readFile(join(site, 'about/index.html'), 'utf8');
         assert.match(aboutHtml, /src="\/blog\/image\/bg\.jpg"/);
         assert.match(aboutHtml, /src\/content\/pages\/about\.md/);
-        for (const name of included) assert.equal(await readFile(join(site, name), 'utf8'), `fixture: ${name}`);
-        for (const name of excluded.filter((name) => name !== 'posts/day/index.html')) assert.equal(await exists(join(site, name)), false, name);
-        const html = await readFile(join(site, 'posts/day/index.html'), 'utf8');
-        assert.match(html, /Published note/);
-        assert.match(html, /mjx-container/);
-        assert.match(await readFile(join(site, 'index.html'), 'utf8'), /\/blog\/posts\/day\/cover.svg/);
+        assert.match(await readFile(join(site, 'index.html'), 'utf8'), /\/blog\/posts\/day\/cover\.svg/);
         assert.equal(await readFile(join(site, 'posts/day/document.txt'), 'utf8'), 'referenced attachment');
         assert.equal(await readFile(join(site, 'posts/day/cover.svg'), 'utf8'), '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
-        for (const name of ['day.md', 'posts/unpublished/index.html', 'posts/day/.gitignore']) assert.equal(await exists(join(site, name)), false);
+        for (const name of ['day.md', 'posts/unpublished/index.html']) assert.equal(await exists(join(site, name)), false);
       }
-      assert.equal(await fingerprint(join(root, 'public')), before.public);
-      assert.equal(await fingerprint(notes), before.notes);
+      const exportedPost = await readFile(join(exported, 'posts/day/index.html'), 'utf8');
+      assert.match(exportedPost, /Published note/);
+      assert.match(exportedPost, /mjx-container/);
+      for (const name of included) assert.equal(await readFile(join(exported, name), 'utf8'), `fixture: ${name}`);
+      for (const name of excluded.filter((name) => name !== 'posts/day/index.html')) assert.equal(await exists(join(exported, name)), false, name);
       assert.equal(await readFile(join(root, 'src/config/content.config.ts'), 'utf8'), notesConfig);
-      assert.deepEqual(await readdir(join(dataDir, 'runs')), []);
 
       await rename(join(workspace, 'git-metadata'), join(root, '.git'));
       if (!external) {

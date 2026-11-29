@@ -71,6 +71,12 @@
 | --- | --- | --- | --- |
 | 2026-11-27 | `4bf08dd` | 为 `![iframe: ...]` 嵌入的前端工具启用同源权限：将 `src/lib/note-compilation.mjs` 生成 `iframe` 时的 `sandbox` 由 `allow-scripts allow-downloads` 调整为 `allow-scripts allow-downloads allow-same-origin`，使内嵌工具可使用同源 Fetch、WebAssembly 与浏览器存储并具备访问父页面 DOM 的能力，同时保留现有工具包清单格式、Markdown 引用语法与独立页面打开机制。同步更新 `tools/test/content.test.mjs`、`tools/test/tool-packages.test.mjs` 的 sandbox 断言（含移除禁止 `allow-same-origin` 的断言），以及中英文 `docs/{zh-CN,en}/CONFIGURATION.md` 的能力边界与作者审查信任模型说明。 | [ADR-0023](0023-embedded-tools-same-origin-sandbox.md)、[S24](SOURCES.md#s24)。本地 `npm run test:release`（166 项通过）、`npm run check`（91 文件 0 错误/0 警告/0 提示）与 `npm run build`（8 页）通过；Ruffle 等工具的实际播放与浏览器实测兼容待后续验证。 |
 
+## 2026-11-28 回归 Astro 原生管线与零复制发布器重构
+
+| 日期 | 提交 | 修改意图与落地内容 | 依据及限制 |
+| --- | --- | --- | --- |
+| 2026-11-28 | `7848636`、`7b14639`（`static` 分支） | 四阶段完整重构、二次简化及全量重渲染收敛以解决高磁盘 I/O 与编译耦合问题：1) **Publisher 极简重写与退调度化**：删除 `notes-snapshot.mjs`、`deployment-config.mjs`、`scheduler.mjs`、`Supercronic`、`CRON_SCHEDULE`/`TZ`/Compose 常驻重启配置及 `proper-lockfile`，移除全量复制、指纹比对、`astro check`、`inspectSite()` 与状态/日志文件，合并重复的 `note-publication.mjs` 为单一 [tools/lib/note-publication.mjs](../../tools/lib/note-publication.mjs)，改为“扫描 `publish: true` 原始清单 JSON → 复用 `/data/workspace/` 软链零复制构建 → `wrangler deploy --assets` 推送”；`publisher.mjs` 与 `deploy.mjs` 改用 `spawnSync`，由 DSM 任务计划与 GitHub Actions 承担定时调度，Linux 下通过 `flock -n` 互斥并发；2) **笔记编译交还 Astro 原生与全量重渲染**：删除 `notes-loader.ts`、`.cache/aero-attachments.json`、`__aeroResources` 持久化字段与 `syncPlanFromStore()`，显式声明 `tinyglobby`（`0.2.17`）依赖并在 `src/content.config.ts` 调用 `escapePath()` 转义路径；基于 100 / 300 篇文章实测与 `deferRender: true` 对比，保持 `deferRender: false` 并在每次完整加载前调用 `context.store.clear()` 强制重渲染，通过当前构建周期内存 `collected` 映射表与 `applyCollectedResources()` 完成交付，同时保留重复 ID、错误传播、封面、Dev 直访与发布隔离；3) **工具包与资源交付缓存去重**：删除 `note-resource-plan.mjs` 并合并至 `note-assets.mjs`，为 `tool-package.mjs` 与 `note-resources.mjs` 引入单次构建缓存并并发构建 ZIP，精简 `src/integrations/note-assets.mjs` 构建期双重校验；4) **回归测试与文档同步**：补充外部依赖缓存失效回归测试，同步更新中英文 `README.md`、`CONFIGURATION.md`、`DEPLOYMENT.md`、CI 工作流、`Dockerfile`、`compose.yaml`、`package.json` 及全部测试套件。 | [ADR-0024](0024-native-astro-pipeline-and-minimal-publisher.md)、[S25](SOURCES.md#s25)。本机 Windows 下已完成 `npm run check`、`npm run build` 与 `npm run test:release` 验证；Linux 容器 `flock -n` 并发实测与 `docker compose build` 待在目标容器环境复验。 |
+
 ## 动态实验的历史演进
 
 下列提交保留在 `dev` 历史，不是当前静态代码的组成部分。整体取舍、性能局限及暂缓原因见 [ADR-0003](0003-dynamic-publishing-experiment.md) 和 [ADR-0004](0004-return-to-static-assets.md)。

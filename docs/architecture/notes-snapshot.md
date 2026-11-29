@@ -1,3 +1,5 @@
+> 历史设计记录（2026-10-31）。[ADR-0024](../adr/0024-native-astro-pipeline-and-minimal-publisher.md) 已删除快照模块及相关测试，改用固定软链工作区和系统锁。下文保留当时设计与验收结果，供维护者追溯。
+
 # 笔记快照与 Publisher 接入
 
 2026-10-31（America/Los_Angeles）。在 [ADR-0008](../adr/0008-isolated-scheduled-publisher.md) 的只读输入与隔离构建约定内，将笔记快照的复制、校验、有限重试和失败清理集中到同一模块。文章扫描、发布许可、互链和附件规则不在本次改动范围。

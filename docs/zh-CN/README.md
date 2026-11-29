@@ -6,7 +6,7 @@
 
 ## 下载主题包
 
-前往 [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest)，下载 `astro-theme-aero-v1.3.0-theme.tar.gz`（后续版本使用对应版本号）。它是面向博客作者的主题包，包含可配置源码、默认资源、示例和中英文使用文档。GitHub 自动附带的 “Source code” 是完整仓库快照，包含开发资料，请选择名称以 `-theme.tar.gz` 结尾的附件。解压后进入 `astro-theme-aero/`，再执行下面的安装步骤。可用同一 Release 的 `SHA256SUMS.txt` 核对下载完整性。
+前往 [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest)，下载 `astro-theme-aero-v1.6.0-theme.tar.gz`（后续版本使用对应版本号）。它是面向博客作者的主题包，包含可配置源码、默认资源、示例和中英文使用文档。GitHub 自动附带的 “Source code” 是完整仓库快照，包含开发资料，请选择名称以 `-theme.tar.gz` 结尾的附件。解压后进入 `astro-theme-aero/`，再执行下面的安装步骤。可用同一 Release 的 `SHA256SUMS.txt` 核对下载完整性。
 
 ## 快速开始
 
@@ -101,11 +101,11 @@ npm run preview
 
 源码包仅在作者交付清单内枚举 Git 跟踪文件与未忽略新文件，因此未提交但未忽略的新文章和资源也会进入包，已跟踪且后来被忽略的文件仍可进入源码包；请先检查待分享内容。`node_modules/`、`.astro/`、`dist/`、`release/`、Git 历史及本地交接记录不在源码交付范围内。导出需要 Git、Node.js、npm 和 `tar`。`release/` 已被忽略，不会意外提交。
 
-站点包与 Publisher 在构建前按相同规则选择 `public/`：读取主题根目录及各级 `.gitignore`，支持 `!` 例外，固定区分大小写，且与 Git 跟踪状态无关。个人全局忽略配置和 `.git/info/exclude` 不参与；`.gitignore` 本身仅用于选择，不进入站点。排除整个父目录后，仅为其中的文件添加 `!` 无法恢复该文件，需先恢复父目录。
+站点包在构建前按主题根目录 `.gitignore` 选择 `public/`（支持 `!` 例外，固定区分大小写，与 Git 跟踪状态无关；个人全局忽略配置和 `.git/info/exclude` 不参与，`.gitignore` 本身不进入站点）。排除整个父目录后，仅为其中的文件添加 `!` 无法恢复该文件，需先恢复父目录。Publisher 容器则直接只读软链主题的 `public/` 进行零复制构建。
 
 export 将选中的资源复制到临时目录，检查并构建后打包；原 `public/`、笔记配置和已有 `dist/` 保留，临时目录在成功或失败后清理。常规 `dev` / `build` 使用原主题输入，正式发布请使用站点包或 Publisher。
 
-源码包与仓库版本的 npm 命令不同：源码包不含测试或原型命令。使用 Publisher 时，请从所用主题的同一份仓库版本或源码包构建镜像，保持主题与工具链的 package 文件一致。
+源码包与仓库版本的 npm 命令不同：源码包不含测试或原型命令。使用 Publisher 时，请确保构建镜像的 `package.json` / 锁文件与所挂载主题兼容。
 
 ## 主要功能
 

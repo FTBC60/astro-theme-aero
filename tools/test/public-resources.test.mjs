@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectPublicResources } from '../lib/public-resources.mjs';
-import { copyTheme } from '../lib/publish-files.mjs';
 import { inside } from '../lib/paths.mjs';
 
 const project = fileURLToPath(new URL('../../', import.meta.url));
@@ -75,22 +74,6 @@ test('global and repository-private Git excludes never affect public selection',
   assert.deepEqual(await selectPublicResources(root), ['visible.txt']);
   await rm(join(root, '.git'), { recursive: true });
   assert.deepEqual(await selectPublicResources(root), ['visible.txt']);
-}));
-
-test('copyTheme consumes the common selection, keeping rule files and notes out of public', async () => fixture(async (root, workspace) => {
-  await put(join(root, '.gitignore'), '*.tmp\n!/public/album/keep.tmp\n/public/album/private.txt\n');
-  await put(join(root, 'public/album/.gitignore'), 'ignored-nested-rules\n');
-  await put(join(root, 'public/album/keep.tmp'), 'kept');
-  await put(join(root, 'public/album/private.txt'), 'excluded');
-  const notes = join(root, 'public/notes');
-  await put(join(notes, 'day.md'), 'private note');
-  const destination = join(workspace, 'copy');
-  await copyTheme(root, destination, notes);
-  assert.equal(await readFile(join(destination, 'public/album/keep.tmp'), 'utf8'), 'kept');
-  for (const name of ['album/private.txt', 'album/.gitignore', 'notes/day.md']) {
-    await assert.rejects(readFile(join(destination, 'public', name)), /ENOENT/);
-  }
-  assert.deepEqual(await selectPublicResources(root, notes), ['album/keep.tmp']);
 }));
 
 test('missing public and rule files are valid; invalid root ignore files fail', async () => fixture(async (root) => {
