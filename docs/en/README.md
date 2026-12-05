@@ -2,82 +2,65 @@
 
 **Documentation language:** [简体中文](../zh-CN/README.md) · English
 
-An Astro static blog theme based on [hexo-theme-aero](https://github.com/5h1nnN/hexo-theme-aero). It retains the Aero glass panels, a two-column desktop layout, and a mobile sidebar. It includes posts, archives, tags, customizable theme colors, and a music player.
+An Astro static blog theme ported from [hexo-theme-aero](https://github.com/5h1nnN/hexo-theme-aero). It brings classic Aero translucent glass panels, a two-column desktop layout, and a collapsible mobile sidebar with Windows 7 browser compatibility, posts, archives, tags, a live color palette, and a persistent music player.
 
-## Find the right guide
+## Documentation
 
-| Task | Start here |
+| Need | Go to |
 | --- | --- |
-| Install and configure the theme | Quick start below; [configuration](CONFIGURATION.md) |
-| Write Markdown and frontmatter | [Write posts](CONFIGURATION.md#write-posts) |
-| Organize article images and files | [Attachments](CONFIGURATION.md#attachments-alongside-notes) |
-| Develop or package independent frontend tools | [AI Agent Skills](#ai-agent-skills); [package protocol](CONFIGURATION.md#embedded-html-tools) |
-| Build and deploy | Check and build below; [deployment](DEPLOYMENT.md) |
-| Maintain theme core | In a full source checkout, read `tools/test/README.md` and `docs/adr/`; adding an article tool uses the content workflow above |
+| Download, install, and quick start | [Download & install](#download--install) · [Quick start](#quick-start) |
+| Site, appearance, playlist, and notes settings | [Configuration Guide](CONFIGURATION.md) |
+| Writing posts, attachments, and embedded tools | [Write posts](CONFIGURATION.md#write-posts) · [Attachments](CONFIGURATION.md#attachments-alongside-notes) · [Embedded HTML tools](CONFIGURATION.md#embedded-html-tools) |
+| Writing daily notes in Obsidian | [Writing with Obsidian](#writing-with-obsidian) |
+| Automated build and Cloudflare Workers deployment | [Deployment Guide](DEPLOYMENT.md) |
+| AI-assisted writing and tool packaging | [AI Agent Skills](#ai-agent-skills) |
 
-## AI Agent Skills
+## Download & install
 
-| Request | Skill | Deliverable |
-| --- | --- | --- |
-| Build a new interactive tool or ARG widget | `aero-tool-development` | Standalone HTML app |
-| Package an existing static, Ruffle, or WASM app | `aero-tool-packaging` | Single HTML or manifest directory package |
-| Write posts, diaries, or embed/link tools | `aero-content-authoring` | Markdown with frontmatter and resource links |
+Download the latest `*-theme.tar.gz` package from [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest) (you can verify the download with `SHA256SUMS.txt` on the same release page).
 
-Skills live in `.agents/skills/`—clients supporting auto-discovery can use them directly, otherwise read the matching `SKILL.md` by path; see [configuration](CONFIGURATION.md#embedded-html-tools) for the underlying protocol.
+> [!NOTE]
+> Choose the `*-theme.tar.gz` theme package rather than GitHub's automatic "Source code" repository snapshot.
 
-## Download the theme package
-
-Open [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest) and download `astro-theme-aero-v1.6.1-theme.tar.gz` (use the matching version for later releases). This author package contains configurable theme source, default assets, examples, and usage guides. GitHub’s automatic “Source code” archives are full repository snapshots with developer materials; select the asset ending in `-theme.tar.gz`. Extract it, enter `astro-theme-aero/`, then follow the installation steps below. Use `SHA256SUMS.txt` from the same Release to verify download integrity.
-
-## Quick start
-
-Use Node.js 24. In the theme directory, run:
+Extract the archive, enter `astro-theme-aero/`, and run the following with **Node.js 22** (`>=22.22.0`):
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Then set up your site:
+## Quick start
 
-1. Edit `src/config/site.config.ts` to choose the interface language (`zh-CN` or `en`) and set the site title, author, signature, avatar, navigation, and posts per page.
-2. Edit `src/config/theme.config.ts` to choose the default color scheme, wallpaper, and wallpaper position.
-3. Configure the player in `src/config/music.config.ts` and edit tracks in `public/audio/playlist.json`. Set `enabled: false` if you do not want a player.
-4. Set the notes directory in `src/config/content.config.ts` (default: `./src/content/posts`) and place Markdown posts with `publish: true` there and edit `src/content/pages/about.md`. The included `welcome.md` is a preview post you can remove. Copyable post templates are available in [English](../../examples/posts/en/) and [Chinese](../../examples/posts/zh-CN/); an [English About page template](../../examples/pages/en/about.md) is also included.
+Configure your site in four steps:
 
-See the [configuration guide](CONFIGURATION.md) for every field, asset paths, post frontmatter, and release checks. Choosing `lang: 'en'` changes the theme interface; it does not translate your posts, About page, signature, or track names.
+1. **Site info** (`src/config/site.config.ts`): Set the UI language (`zh-CN` or `en`), site title, author, signature, avatar, navigation links, and posts per page.
+2. **Appearance & wallpaper** (`src/config/theme.config.ts`): Set the default theme color (HEX), wallpaper image, and wallpaper focal position.
+3. **Music player** (`src/config/music.config.ts` and `public/audio/playlist.json`): Edit the track list and default cover, or set `enabled: false` to hide the player.
+4. **Posts & About page** (`src/config/content.config.ts`): Set the notes directory (default `./src/content/posts`), add Markdown posts with `publish: true`, and edit `src/content/pages/about.md`.
+   - Copyable templates are available in [English](../../examples/posts/en/), [Chinese](../../examples/posts/zh-CN/), and the [English About page template](../../examples/pages/en/about.md).
+   - The included `src/content/posts/welcome.md` is just a sample post and can be removed.
+
+See the [Configuration Guide](CONFIGURATION.md) for full field references, asset paths, and writing rules.
 
 ## Writing with Obsidian
 
-For the colocated diary layout, configure **Settings → Files and links**:
+### 1. Files and links
 
-| Setting | Value |
+In Obsidian **Settings → Files and links**, configure these options so images and files stay alongside each note:
+
+| Setting | Recommended Value |
 | --- | --- |
 | Use Wikilinks | Off |
 | New link format | Relative path to file |
 | Default location for new attachments | Same folder as current file |
-| Automatically update internal links | On (recommended, to update references after renaming) |
+| Automatically update internal links | On |
 
-Use `![Photo](./photo.png)` for images and `[Attachment](./document.pdf)` for PDFs. The theme does not resolve `![[photo.png]]`, note embeds, or Obsidian block references. These settings affect newly generated links; convert existing Wikilinks manually.
+- Reference local assets with standard Markdown (`![Photo](./photo.png)`, `[Attachment](./document.pdf)`); convert any existing Wikilinks manually.
+- Standard Markdown paragraph rules apply: leave a blank line between paragraphs, or end a line with `\` or two spaces for a line break within a paragraph.
 
-Body text retains standard Markdown line handling. The theme does not turn every single newline into a hard break:
+### 2. Frontmatter property types
 
-| Ordinary paragraph text | HTML and browser display |
-| --- | --- |
-| One newline | A soft break, usually retained in HTML text and collapsed to a space by the browser |
-| Two newlines, leaving a blank line | Separate `<p>` paragraphs with paragraph spacing |
-| A backslash or two ordinary spaces at the end of a line, followed by a newline | A hard break within the paragraph, rendered as `<br>` |
-
-For example, this produces a hard break inside one paragraph:
-
-```md
-First line\
-Second line
-```
-
-A blank line starts another paragraph rather than inserting `<br>`. Obsidian display settings may make soft breaks visible without changing this site's compilation rules. See CommonMark's [soft breaks](https://spec.commonmark.org/0.31.2/#soft-line-breaks) and [hard breaks](https://spec.commonmark.org/0.31.2/#hard-line-breaks).
-
-Click the type icon beside a property name and assign these types. Types are shared by property name throughout the Vault; check desktop and mobile settings separately.
+Click the icon beside each property name in Obsidian's Properties view to keep these types consistent across your Vault (check desktop and mobile separately):
 
 | Property | Type |
 | --- | --- |
@@ -86,13 +69,30 @@ Click the type icon beside a property name and assign these types. Types are sha
 | `date` | Date |
 | `publish` | Checkbox |
 
-YAML Core parsing keeps `title: 2026-11-01` and `slug: 2026-11-01` as the same strings as their quoted forms. Only `date` and `updated` undergo date validation. Obsidian can reformat quotes or turn `tags: [Diary]` into a block list without changing post titles, URLs, or tags. Numeric, boolean, array, or object titles/slugs are rejected. Keep template variables quoted; generated date-shaped text does not require manual quote restoration.
+### 3. Daily notes template
 
-For automatic daily notes, copy the [daily template](../../examples/obsidian/日记模板.md) to `templates/日记模板.md` in your Vault. Enable the core Daily notes plugin, set **Date format** to `YYYY-MM-DD/YYYY-MM-DD`, leave **New file location** empty, and select that file as **Template file location**. Use **Open today's daily note** to create a path such as `2026-11-01/2026-11-01.md`; an existing daily note is opened instead.
+1. Copy [日记模板.md](../../examples/obsidian/日记模板.md) into your Vault (for example `templates/日记模板.md`), keeping the quotes around template date variables.
+2. Enable the core **Daily notes** plugin with:
+   - **Date format**: `YYYY-MM-DD/YYYY-MM-DD`
+   - **New file location**: leave empty
+   - **Template file location**: `templates/日记模板.md`
 
-The template and new notes default to `publish: false`. Enable `publish` on a completed diary entry and keep the template itself unpublished. With Remotely Save, NAS files must remain readable original Markdown and attachments, and the actual sync directory must match the Publisher notes mount. Confirm successful sync and the NAS files before the next publication.
+Running **Open today's daily note** creates a folder and file such as `2026-11-01/2026-11-01.md`. New notes start with `publish: false`—check `publish` once a note is ready to go live, and keep the template unpublished. See [Obsidian template instructions](../../examples/obsidian/README.md) for details.
 
-Setting references: [Obsidian files and links](https://obsidian.md/help/settings), [property types](https://obsidian.md/help/properties), and [daily notes](https://obsidian.md/help/plugins/daily-notes).
+> [!TIP]
+> If you sync notes to a NAS with Remotely Save, verify that plain-text Markdown files and attachments are preserved on the NAS and match your deployment mount path.
+
+## AI Agent Skills
+
+Built-in skills for AI coding assistants live in `.agents/skills/`. Clients with auto-discovery pick them up automatically; otherwise read the corresponding `SKILL.md` file directly.
+
+| Task | Skill | Output |
+| --- | --- | --- |
+| Build a new interactive tool or ARG widget | `aero-tool-development` | Standalone HTML app |
+| Package an existing static, Ruffle, or WASM app | `aero-tool-packaging` | Single HTML or manifest-based directory package |
+| Write posts, diaries, or embed/link tools | `aero-content-authoring` | Markdown with valid frontmatter and resource links |
+
+See [Embedded HTML tools](CONFIGURATION.md#embedded-html-tools) for the underlying packaging rules.
 
 ## Check and build
 
@@ -102,42 +102,34 @@ npm run build
 npm run preview
 ```
 
-The generated static site is written to `dist/`.
+The generated static site is output to `dist/`.
 
 ## Automated publishing
 
-Two automated deployment options to Cloudflare Workers are supported (both share the root `wrangler.json` and `tools/deploy.mjs`):
+Two automated deployment workflows for Cloudflare Workers are included (both share `wrangler.json` and `tools/deploy.mjs`):
 
-- **Option 1 (Synology NAS container)**: Configure Cloudflare credentials and read-only mounts in Compose. Synology DSM Task Scheduler starts the one-shot publisher with `docker compose run --rm publisher`; the container has no built-in cron daemon.
-- **Option 2 (GitHub Actions)**: Use the repository as a GitHub Template (or copy [publish.yml](../../examples/deployment/publish.yml)), commit notes to `src/content/posts/`, and configure Cloudflare Secrets in GitHub to build and deploy on push or schedule.
+- **Option 1 (Synology NAS container)**: Configure Cloudflare credentials and read-only mounts in Compose, then run `docker compose run --rm publisher` on a schedule via Synology DSM Task Scheduler.
+- **Option 2 (GitHub Actions)**: Use the repository as a GitHub Template (or copy [publish.yml](../../examples/deployment/publish.yml)), commit notes to `src/content/posts/`, and configure Cloudflare Secrets to build and deploy on push or schedule.
 
-See the [deployment guide](DEPLOYMENT.md) for setup, dry runs, logs, and troubleshooting.
+See the [Deployment Guide](DEPLOYMENT.md) for setup, dry runs, and troubleshooting.
 
 ## Export release archives
 
-Run `npm run export` in the theme root. It checks and builds the project, then writes two `.tar.gz` files to `release/` with the package version and short Git commit hash in their names. Uncommitted changes add `-dirty`:
+Run `npm run export` in the theme root (requires Git, Node.js, npm, and `tar`) to generate two `.tar.gz` files under `release/` without modifying your existing `public/` or `dist/`:
 
-- `*-theme.tar.gz` contains theme source, default assets, Chinese/English usage guides, author examples, production build/publishing tools, project configuration, README, and license. Tests, acceptance materials, and developer maintenance documents are excluded; the archived `package.json` has no test or prototype commands. Extract it, enter `astro-theme-aero/`, and run `npm ci`.
-- `*-site.tar.gz` contains the built site for the current settings and posts. Extract its contents directly into the document root of a static host; it has no outer `dist/` directory.
+- `*-theme.tar.gz`: A clean, shareable theme source archive (includes theme code, default assets, docs, examples, `.agents/skills/`, and publishing tools; excludes `node_modules/`, build caches, and `release/`). Review untracked or unignored notes before sharing.
+- `*-site.tar.gz`: The compiled static site for your current settings and published posts. Extract its contents directly into your static host's web root.
 
-The source archive enumerates tracked files and unignored new files only within the author-delivery allowlist. Uncommitted posts and assets can be included, and a tracked file can still be included after an ignore rule is added; review source contents before sharing. Dependencies, caches, build output, release archives, Git history, and local handoff notes are outside the source delivery scope. Export requires Git, Node.js, npm, and `tar`. The `release/` directory is ignored by Git.
-
-Site exports select `public/` resources before building using the theme's root `.gitignore` file (including `!` exceptions), case-sensitively and independently of Git tracking. Global Git excludes and `.git/info/exclude` do not participate, and `.gitignore` itself is not published. A file cannot be restored with `!` while its parent directory remains excluded; restore the parent first. The Publisher container symlinks the theme's `public/` directly for zero-copy builds.
-
-Export copies selected resources into a temporary directory, checks and builds, and archives that output. Original public files, notes settings, and existing `dist/` are preserved; temporary export files are cleaned up. Regular `dev` / `build` use the original inputs; use site archives or Publisher for delivery.
-
-Source archives omit test and prototype commands from `package.json`. Keep the Publisher image's `package.json` and lockfile compatible with the mounted theme when updating dependencies.
-
-The author-delivery allowlist includes `.agents/skills/`, the usage guides, and the author examples.
+> [!NOTE]
+> When building `*-site.tar.gz`, `public/` files are filtered by the root `.gitignore` rules (case-sensitively). If an entire parent directory is ignored, un-ignore the parent before re-including files inside it with `!`.
 
 ## Features
 
-- Configurable notes directory, colocated attachments, Markdown posts, drafts, archives, and tags; archives show a tag panel above all posts grouped by year without pagination. Home and tag pages default to 10 posts per page.
-- Chinese and English interfaces, plus Classic Blue, Emerald Green, and Violet color schemes. Visitors can choose a color scheme in the sidebar without changing the wallpaper.
-- A music player with a fetched static JSON playlist, manual refresh and retry, progress control, and sequential, playlist loop, and single-track loop modes. Playback state persists during navigation within the site.
-- Sidebar behavior that accommodates page scrolling and the footer on desktop, with an expandable sidebar on mobile.
-- Internal navigation uses a 500ms whole-page crossfade with `ease-in-out`. Browsers without native view transitions use a 250ms fade-out followed by a 250ms fade-in, keeping the wallpaper visible. Links and browser history use Astro navigation while music continues playing; reduced-motion preferences disable the transition animations.
+- **Content & archives**: Configurable notes directory, colocated attachments, draft control (`publish`), LaTeX math formulas, yearly archive list, and paginated home/tag views (10 posts per page by default).
+- **Appearance & palette**: Chinese/English UI, customizable default theme color (HEX), and a sidebar Windows 7 Paint-style palette with custom slots that lets visitors switch accent colors live without changing the wallpaper.
+- **Music player**: Static JSON playlist with manual refresh and retry, progress scrubbing, and sequential / list-loop / single-track loop modes. Playback persists across internal navigation.
+- **Navigation & compatibility**: Windows 7 browser support, scroll-aware desktop sidebar, collapsible mobile sidebar, and crossfade page transitions (respecting reduced-motion preferences).
 
 ## Credits and license
 
-This theme is ported from ShinN's [hexo-theme-aero](https://github.com/5h1nnN/hexo-theme-aero). The repository retains the upstream [MIT license](../../LICENSE). Some control styles were inspired by [7.css](https://github.com/khang-nd/7.css). Before publishing your own site, check the permitted uses of the images, icons, and audio you include, and replace assets where needed.
+Ported from ShinN's [hexo-theme-aero](https://github.com/5h1nnN/hexo-theme-aero) under the [MIT License](../../LICENSE), with control styles inspired by [7.css](https://github.com/khang-nd/7.css). Before publishing your site, verify the usage rights of any images, icons, and audio files you include.

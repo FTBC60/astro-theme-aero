@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build (for example v1.6.1)
+        description: Existing version tag to build (for example v1.6.2)
         required: true
         type: string
 
@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.1
+          node-version: 22.22.0
           cache: npm
       - name: Match the tag to the package version
         id: version
@@ -91,19 +91,21 @@ jobs:
           解压主题包后进入 `astro-theme-aero/`，运行 `npm ci` 和 `npm run dev`，按中英文文档配置博客。
           Extract the theme package, enter `astro-theme-aero/`, run `npm ci` and `npm run dev`, and follow the included guides.
 
-          ### v1.6.1 — AI Agent Skills and streamlined asset/player internals
+          ### v1.6.2 — Streamlined documentation, AI Agent Skills, and Node.js 22 baseline
 
-          - 新增 `.agents/skills/`（`aero-tool-development`、`aero-tool-packaging`、`aero-content-authoring`）并随作者主题包一同分发；更新中英文 `README.md` 与 `CONFIGURATION.md` 的 AI Agent Skills 入口及资源引用/嵌入说明。
-          - Add `.agents/skills/` (`aero-tool-development`, `aero-tool-packaging`, `aero-content-authoring`) and ship them in author theme archives; add AI Agent Skills entry sections and resource reference/embed guidance to the bilingual `README.md` and `CONFIGURATION.md` guides.
-          - 清理笔记附件交付、工具包 ZIP 打包、标签聚合及音频加载中的历史冗余防御检查、死分支与无用状态，保留外部边界校验与文件冲突保护，并同步更新回归测试。
-          - Remove redundant defensive checks, dead branches, and unused state across note-asset delivery, tool-package archiving, tag aggregation, and audio track loading while preserving boundary validation and file-collision checks, with updated regression tests.
+          - 重构并精简根目录 `README.md`（分设中英文区块并加入 WebP 预览图 `docs/assets/*.webp`）以及 `docs/{zh-CN,en}/{README,CONFIGURATION,DEPLOYMENT}.md`、示例与配置注释；随作者主题包一同打包 `docs/assets/`。
+          - Reorganize root `README.md` with dedicated Chinese/English sections and WebP preview screenshots (`docs/assets/*.webp`), streamline `docs/{zh-CN,en}/{README,CONFIGURATION,DEPLOYMENT}.md`, examples, and config comments, and include `docs/assets/` in author theme archives.
+          - 润色访客界面文案（`src/i18n/ui.ts`），精简 `.agents/skills/*/SKILL.md` 中的冗余约束，移除重复的 `calculator` 示例并将工具示例引用统一为 `2048.html`。
+          - Polish visitor-facing UI labels (`src/i18n/ui.ts`), trim redundant rules in `.agents/skills/*/SKILL.md`, remove the redundant `calculator` example, and standardize tool example references on `2048.html`.
+          - 统一将最低 Node.js 版本设为 `>=22.22.0`（工作流与 Dockerfile 固定 `22.22.0`）。
+          - Standardize the minimum Node.js requirement to `>=22.22.0` (`22.22.0` in workflows and `Dockerfile`).
 
           **升级说明 / Upgrade notes**
 
-          - 主题包内已包含 `.agents/skills/`，支持自动发现的 AI 客户端可直接使用，或按路径读取对应的 `SKILL.md`。
-          - Author theme archives now include `.agents/skills/`; AI clients with skill discovery can use them directly, or read each `SKILL.md` by path.
-          - 升级后运行 `npm ci`，NAS 用户从实际使用的同一份主题源码重建 Publisher 镜像，以保持工具链和依赖清单一致。
-          - After upgrading, run `npm ci`. NAS users should rebuild the Publisher image from the exact theme source in use so package manifests remain aligned.
+          - 作者主题包现需 **Node.js 22（`>=22.22.0`）**。
+          - Author theme archives now target **Node.js 22 (`>=22.22.0`)**.
+          - 升级后运行 `npm ci`，NAS 用户从实际使用的同一份主题源码重建 Publisher 镜像，以保持 Node.js 基础镜像、工具链与依赖清单一致。
+          - After upgrading, run `npm ci`. NAS users should rebuild the Publisher image from the exact theme source in use so the Node.js base image, toolchain, and package manifests remain aligned.
 
 
           The theme package follows ADR-0013: production theme/tools, default assets, author examples and guides; no tests, CI files or developer maintenance records. Verify the download with `SHA256SUMS.txt`.

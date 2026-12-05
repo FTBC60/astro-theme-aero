@@ -170,7 +170,7 @@ test('Compose settings and pinned Dockerfile configuration match one-shot DSM ex
   assert.equal(service.volumes[1].target, '/theme/src/content/posts');
   assert.equal(service.volumes[1].read_only, true);
   const dockerfile = await readFile(join(project, 'Dockerfile'), 'utf8');
-  assert.match(dockerfile, /FROM node:24\.22\.1-bookworm-slim/);
+  assert.match(dockerfile, /FROM node:22\.22\.0-bookworm-slim/);
   assert.doesNotMatch(dockerfile, /supercronic|scheduler|CRON_SCHEDULE/i);
   assert.match(dockerfile, /command -v flock/);
   assert.match(dockerfile, /ENTRYPOINT \["node", "tools\/deploy\.mjs"\]/);

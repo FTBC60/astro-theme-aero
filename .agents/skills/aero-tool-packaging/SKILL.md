@@ -1,73 +1,21 @@
 ---
 name: aero-tool-packaging
-description: Package an existing HTML/JS/CSS, Ruffle, WASM or built frontend application as an Aero article resource, with manifest validation, standalone access and optional ZIP delivery. Use for adapting static output, not developing tool behavior or changing Aero core.
+description: Package an existing HTML/JS/CSS, Ruffle, WASM, or built frontend app as an Aero article resource with manifest.json validation, standalone access, and optional ZIP download. Use for adapting static output; use aero-tool-development for new tool behavior.
 ---
 
 # Package a Tool for Aero
 
-Aero collects declared static files as article resources; it does not compile apps or scan dependencies. Reference protocol: [Embedded HTML tools](../../../docs/en/CONFIGURATION.md#embedded-html-tools) ([中文](../../../docs/zh-CN/CONFIGURATION.md#嵌入-html-工具)), [independent access](../../../docs/en/CONFIGURATION.md#open-an-html-tool-independently), and [downloads](../../../docs/en/CONFIGURATION.md#download-tool-files).
+Aero collects declared static files as article resources without compiling apps or scanning runtime dependencies (see [Embedded HTML tools](../../../docs/en/CONFIGURATION.md#embedded-html-tools) / [中文](../../../docs/zh-CN/CONFIGURATION.md#嵌入-html-工具), [independent access](../../../docs/en/CONFIGURATION.md#open-an-html-tool-independently), and [downloads](../../../docs/en/CONFIGURATION.md#download-tool-files)). Keep theme Astro pages, routes, layouts, loader, compiler, and Publisher untouched; report any interface gap for a human architectural decision.
 
-## Architecture Boundary
+## Placement Rules
 
-- Never create Astro pages or components, alter theme routes or layouts, inject tool-specific JS/CSS or dependencies into the theme, or modify the content loader, resource compiler, or Publisher for an individual tool.
-- If a requirement exceeds the existing packaging protocol, report the concrete limitation and a proposed solution for a human architectural decision.
+Locate `notesDir` in `src/config/content.config.ts` (default `./src/content/posts`):
 
-## Placement & Delivery Unit Rules
+- **Directory package**: Place in its own subfolder beside the post (recommended `<tool>-app/`, e.g. `my-tool/my-tool-app/index.html`) with a sibling `manifest.json`. Keep `index.html` + `manifest.json` out of the post's own folder so `index.html` never collides with `posts/<id>/index.html` and `manifest.json` does not interfere with sibling HTML tools.
+- **Single-file tool**: Place beside the post `.md` with all CSS/JS/fixed data inlined, named anything other than `index.html`, and in a folder without `manifest.json`.
+- **Static build output**: Build framework apps first with relative asset paths (see [aero-tool-development](../aero-tool-development/SKILL.md)) and copy only runtime files into `notesDir`.
 
-Locate `notesDir` in `src/config/content.config.ts` (default `./src/content/posts`).
-
-- **Directory package**: MUST occupy its own dedicated subdirectory beside the post (recommended `<tool>-app/`, e.g. `my-tool/my-tool-app/index.html`) with an adjacent `manifest.json`. NEVER put `index.html` + `manifest.json` directly in the same folder as the post `.md`—`index.html` collides with `posts/<id>/index.html`, and `manifest.json` breaks any other standalone `.html` in that folder.
-- **Single-file tool**: May sit beside the post `.md`, MUST inline all CSS/JS/fixed data, MUST NOT be named `index.html` (collides with the post page), and MUST NOT share a directory with `manifest.json`.
-- **Static output only**: Build framework apps first with relative asset paths (see [aero-tool-development](../aero-tool-development/SKILL.md) for the host runtime contract) and copy only compiled runtime files into `notesDir`.
-
-## Manifest v1 Rules
-
-- Allowed keys: required `version` (`1`), required `files` (nonempty array of unique strings including `"index.html"`), optional boolean `download`. Unknown keys fail.
-- Each entry in `files` must be an existing regular file with exact case, `/` separators, and no leading `./` (e.g. `assets/app.js`).
-- No globs, directory expansion, empty/`.`/`..` segments, absolute paths, backslashes, colons, `%`, `?`, `#`, control characters, or symlinks. `.md`, `.mdx`, and `.astro` files are forbidden.
-- The entry-directory `manifest.json` cannot list itself in `files` and cannot be directly linked as an attachment (nested `data/manifest.json` may be listed).
-- Invalid JSON, unknown fields, missing files, or invalid paths fail compilation immediately without falling back to single-file delivery.
-
-## Source & Collision Traps
-
-- **No `.md` or `node_modules/` in `notesDir` tool folders**: Delete or rename upstream `.md` files (e.g. `README.md`/`CHANGELOG.md` -> `README.txt`; keep `LICENSE`/`NOTICE.TXT`) and never place `node_modules/` inside `notesDir`, because `scanPublishedNotes` recursively parses Frontmatter of every `.md` in non-hidden directories.
-- **No hidden directories or symlinks**: Do not place posts or tools in `.` directories or symlinked paths.
-- **Never omit filenames in links**: Write `./my-tool-app/index.html`, never `./my-tool-app/` (triggers `Attachment is not a file`). Multi-page packages must also link exact filenames internally; dev only aliases package root entries.
-- **Same-name `.zip` collision**: `download: true` generates `<dir>.zip` beside the package folder (e.g. `my-tool-app.zip` beside `my-tool-app/`). Do not place or link a `.zip` with that name in the same directory.
-- **Dev MIME limits**: `npm run dev` maps only common web types (`.html`, common images, `.pdf`, `.txt`, `.mp3`/`.wav`/`.mp4`, `.js`/`.mjs`, `.css`, `.json`, `.wasm`). Formats like `.swf`, `.woff2`, `.ttf`, `.ogg`, and `.webm` return `application/octet-stream` in dev—always run final verification with `npm run build` + `npm run preview` for fonts, audio/video, or Ruffle apps.
-- **Dev reload**: Restart `npm run dev` after adding notes, enabling `publish: true`, or editing `manifest.json` without touching the referencing `.md`.
-
-## Minimal Examples
-
-Repo examples: [calculator.html](../../../examples/posts/en/tools/calculator.html) and [timestamp/](../../../examples/posts/en/tools/timestamp/index.html) (posts default to `publish: false`).
-
-### 1. Minimal single-file tool (`<topic>/<tool>.html`)
-
-```html
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tool</title><style>body{font:16px system-ui;margin:16px}</style></head>
-<body>
-  <button id="run" type="button">Run</button><output id="out"></output>
-  <script>document.getElementById('run').onclick = () => { document.getElementById('out').textContent = 'OK'; };</script>
-</body>
-</html>
-```
-
-### 2. Minimal directory package
-
-```text
-notesDir/
-└── <topic>/
-    ├── <note>.md
-    └── <tool>-app/
-        ├── index.html
-        ├── manifest.json
-        ├── style.css
-        └── app.js
-```
-
-`manifest.json`:
+## Manifest v1 (`manifest.json`)
 
 ```json
 {
@@ -77,18 +25,21 @@ notesDir/
 }
 ```
 
-`index.html`:
+- **Schema**: Required `version` (`1`), required `files` (non-empty unique relative paths including `"index.html"`), optional boolean `download`. Unknown keys fail.
+- **File paths**: Exact case, `/` separators, no leading `./` (e.g. `assets/app.js`). Disallowed: globs, empty/`.`/`..` segments, absolute paths, `\`, `:`, `%`, `?`, `#`, control characters, symlinks, and `.md`/`.mdx`/`.astro` files.
+- **Reserved manifest**: The entry-directory `manifest.json` cannot list itself in `files` or be linked directly as an attachment (nested `data/manifest.json` may be listed). An invalid manifest or a missing listed file fails compilation immediately (without falling back); omitting manifest.json silently falls back to single-file delivery and drops sibling assets.
 
-```html
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tool</title><link rel="stylesheet" href="./style.css"><script defer src="./app.js"></script></head>
-<body><main id="app"></main></body>
-</html>
-```
+## Packaging Gotchas
 
-## Delivery & Verification
+- **Clean `notesDir` tool folders**: Remove or rename upstream `.md` files (`README.md` -> `README.txt`; keep `LICENSE`/`NOTICE.TXT`) and keep `node_modules/` out of `notesDir`, because `scanPublishedNotes` scans every `.md` in non-hidden directories.
+- **Avoid hidden folders & symlinks**: Keep posts and tools out of `.` directories and symlinked paths.
+- **Explicit filenames in links**: Link `./my-tool-app/index.html`, never `./my-tool-app/`. Multi-page packages must also link exact filenames internally.
+- **ZIP collision**: `download: true` generates `<dir>.zip` beside the package folder (e.g. `my-tool-app.zip`); avoid placing another file with that name there.
+- **Dev MIME & reload**: `npm run dev` serves `.swf`, `.woff2`, `.ttf`, `.ogg`, and `.webm` as `application/octet-stream`—verify fonts, media, or Ruffle apps with `npm run build` + `npm run preview`. Restart `npm run dev` after adding notes, toggling `publish: true`, or editing `manifest.json`.
 
-- Shared `../` packages copy into the post's `_attachments/<notes-root-relative-path>`; repeated references within a post share one copy; literal `%` in output paths fails.
-- Single HTML files get an automatic download link; packages get a generated ZIP (containing `files` + root `manifest.json`) only when `download: true`.
-- Integrate via [aero-content-authoring](../aero-content-authoring/SKILL.md). Run `npm run check`, `npm run build`, and `npm run preview` (Node.js 24) to verify standalone and iframe behavior, MIME types, and download/extracted-ZIP execution. In a full checkout, run `node --test tools/test/tool-packages.test.mjs`.
+## Examples & Verification
+
+- **Repo examples**: [2048.html](../../../examples/posts/en/tools/2048.html) (single-file) and [timestamp/](../../../examples/posts/en/tools/timestamp/index.html) (directory package).
+- **Shared packages**: `../` shared tools copy into `_attachments/<notes-root-relative-path>`; repeated references in a post share one copy; literal `%` in output paths fails.
+- **Downloads**: Single HTML files get an automatic download link; packages generate a ZIP (containing `files` + `manifest.json`) when `download: true`.
+- **Verify**: Integrate via [aero-content-authoring](../aero-content-authoring/SKILL.md), then run `npm run check`, `npm run build`, and `npm run preview` (Node.js 22, `>=22.22.0`) to check standalone/iframe behavior, MIME types, and extracted ZIP execution.

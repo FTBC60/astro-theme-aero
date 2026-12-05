@@ -8,16 +8,22 @@ tags: [Aero]
 
 ## 简体中文
 
-这是随主题附带的欢迎文章。你可以在 `src/content/posts/` 中编辑或删除它，然后把自己的 Markdown 文章放进同一目录。
+这是随主题附带的欢迎文章，预览确认无误后可直接编辑或删除。
 
-站点标题、作者和导航位于 `src/config/site.config.ts`；壁纸与默认配色位于 `src/config/theme.config.ts`；播放器设置位于 `src/config/music.config.ts`，歌曲列表位于 `public/audio/playlist.json`。
+- **站点信息**：`src/config/site.config.ts`（标题、作者、语言、导航）
+- **外观配色**：`src/config/theme.config.ts`（默认主题色、壁纸）
+- **音乐播放器**：`src/config/music.config.ts` 与 `public/audio/playlist.json`
+- **文章目录**：`src/config/content.config.ts`（默认 `./src/content/posts`）
 
-完整字段说明见仓库中的 `docs/zh-CN/CONFIGURATION.md`。可复制的中文文章模板在 `examples/posts/zh-CN/`；这些模板在示例目录中不会自动发布；复制到文章目录后，仅 `publish: true` 的文件会生成文章页面。
+完整配置与写作说明见 `docs/zh-CN/CONFIGURATION.md`，更多文章模板见 `examples/posts/zh-CN/`（复制到笔记目录并将 `publish` 设为 `true` 即可发布）。
 
 ## English
 
-This welcome post is included with the theme. Edit or remove it from `src/content/posts/`, then put your own Markdown posts in that directory.
+This is the sample welcome post included with the theme. Feel free to edit or remove it once you have previewed your site.
 
-Set the site title, author, and navigation in `src/config/site.config.ts`; the wallpaper and default color in `src/config/theme.config.ts`; the player settings in `src/config/music.config.ts`; and tracks in `public/audio/playlist.json`.
+- **Site info**: `src/config/site.config.ts` (title, author, language, navigation)
+- **Appearance**: `src/config/theme.config.ts` (default accent color, wallpaper)
+- **Music player**: `src/config/music.config.ts` and `public/audio/playlist.json`
+- **Notes directory**: `src/config/content.config.ts` (default `./src/content/posts`)
 
-See `docs/en/CONFIGURATION.md` for every setting. Copyable English post templates are in `examples/posts/en/`; they are published only after you copy them into `src/content/posts/` and set `publish: true`.
+See `docs/en/CONFIGURATION.md` for full configuration details and `examples/posts/en/` for post templates (copy them into your notes directory and set `publish: true` to publish).

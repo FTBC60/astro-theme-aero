@@ -5,6 +5,8 @@ description: Learn about this blog and its author.
 
 Hello! I'm Author. This is a place for my notes and stories.
 
-You can write about yourself, your interests, and the topics you plan to share here. Copy this file to `src/content/pages/about.md` and replace the example text before publishing your site.
+Copy this file to `src/content/pages/about.md` and replace this text with an introduction about yourself, your interests, and what you share here.
 
-For an image in `public/`, use `<img src="/image/bg.jpg" alt="Image description" width="1280" />` with your own image path. Fixed-page compilation automatically includes the deployment base.
+To include an image from `public/`, reference it with a leading `/` path:
+
+![Sample banner](/image/wallpaper.jpg)

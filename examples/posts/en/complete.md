@@ -11,8 +11,8 @@ publish: true
 
 ## First section
 
-Write the post here. Replace `cover` with a path to an image in `public/` or a full HTTPS image URL.
+Start writing here. Set `cover` to an image in `public/` (such as `/image/wallpaper.jpg`), a relative attachment path (such as `./cover.jpg`), or a full HTTPS URL.
 
 > This is an example blockquote.
 
-Change `updated` when you revise the post. The post's position in lists still depends on `date`.
+Update `updated` when you revise the post—list order continues to use `date`.

@@ -1,4 +1,4 @@
 export const contentConfig = {
-  /** Relative to the theme root, or an absolute directory (e.g. /vault/Notes). */
+  /** Notes root directory: relative to the theme root, or an absolute path (e.g. /vault/Notes). */
   notesDir: './src/content/posts',
 };

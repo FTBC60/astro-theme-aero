@@ -4,4 +4,4 @@ date: "2026-10-30"
 publish: true
 ---
 
-Hidden Markdown is outside the loaded collection, even with a publishing flag.
+隐藏目录中的 Markdown 即使带有 `publish: true` 也不会被读取或发布。

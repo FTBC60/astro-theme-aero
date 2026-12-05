@@ -3,15 +3,15 @@ export const themeConfig: {
   wallpaper: string;
   wallpaperPosition: string;
 } = {
-  // Six-digit HEX. Recommended colors: #3C7FB1, #437F68, #73619B.
+  // Default primary color in 6-digit HEX (e.g. #3C7FB1, #437F68, #73619B).
   defaultColor: '#3C7FB1',
-  // Use a public/ path or a full HTTPS URL. Keep the image independent of the avatar and music covers.
+  // Background image: path under public/ (leading /, without "public") or full HTTPS URL.
   wallpaper: '/image/wallpaper-tile.jpg',
-  // CSS background-position; for example, 'center center' or '70% center'.
+  // CSS background-position (e.g. 'center center' or '70% center').
   wallpaperPosition: 'center center',
 };
 
-// Windows 7 Paint's two rows of standard colors, followed in the UI by custom slots.
+// Windows 7 Paint's two rows of standard colors, followed in the UI by custom color slots.
 export const win7PaintColors = [
   '#000000', '#7F7F7F', '#880015', '#ED1C24', '#FF7F27',
   '#FFF200', '#22B14C', '#00A2E8', '#3F48CC', '#A349A4',

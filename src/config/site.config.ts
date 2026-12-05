@@ -1,21 +1,34 @@
 import type { Locale } from '../i18n/ui';
 
 interface NavigationItem {
+  /** Button text (a single string or per-locale mapping). */
   label: string | Record<Locale, string>;
+  /** Internal route starting with / or full HTTPS URL. */
   href?: string;
+  /** Icon path under public/ (leading /) or full HTTPS URL. */
   icon: string;
 }
 
 interface SiteConfig {
+  /** Site name and browser title suffix. */
   title: string;
+  /** Short header subtitle; set '' to hide. */
   subtitle: string;
+  /** Author name shown in the sidebar and footer. */
   author: string;
+  /** Theme interface language ('zh-CN' or 'en'). */
   lang: Locale;
+  /** Sidebar signature lines (one line per item). */
   signature: string[];
+  /** Avatar image path under public/ or full HTTPS URL. */
   avatar: string;
+  /** Destination opened when clicking the avatar. */
   avatarLink: string;
+  /** Browser tab icon path under public/ or full HTTPS URL. */
   favicon: string;
+  /** Posts per page on home and tag pages (must be > 0). */
   postsPerPage: number;
+  /** Header navigation buttons in display order. */
   navigation: NavigationItem[];
 }
 

@@ -5,7 +5,6 @@ slug: timestamp-tool-example
 publish: false
 ---
 
-Review the tool before publishing this post. The adjacent manifest.json explicitly lists the files to deliver; the theme does not scan runtime dependencies.
+An embedded multi-file HTML tool example. Its files are listed in `timestamp/manifest.json` (`"download": true` also enables the ZIP download button). Review the tool before setting `publish: true`.
 
 ![iframe: Timestamp converter](./timestamp/index.html)
-

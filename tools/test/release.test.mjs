@@ -157,7 +157,7 @@ for (const external of [false, true]) {
       const published = join(dataDir, 'dist');
       for (const site of [exported, published]) {
         const aboutHtml = await readFile(join(site, 'about/index.html'), 'utf8');
-        assert.match(aboutHtml, /src="\/blog\/image\/bg\.jpg"/);
+        assert.match(aboutHtml, /src="\/blog\/image\/wallpaper\.jpg"/);
         assert.match(aboutHtml, /src\/content\/pages\/about\.md/);
         assert.match(await readFile(join(site, 'index.html'), 'utf8'), /\/blog\/posts\/day\/cover\.svg/);
         assert.equal(await readFile(join(site, 'posts/day/document.txt'), 'utf8'), 'referenced attachment');

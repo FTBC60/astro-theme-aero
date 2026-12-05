@@ -3,9 +3,9 @@ export interface MusicTrack {
   title: string;
   /** Optional artist shown in the playlist and title tooltip. */
   artist?: string;
-  /** public/ resource path (e.g. /audio/song.mp3) or an HTTPS audio URL. */
+  /** Path under public/ (e.g. /audio/song.mp3), relative to playlist.json, or HTTPS URL. */
   src: string;
-  /** Optional cover; falls back to defaultCover. */
+  /** Optional cover path or HTTPS URL; falls back to defaultCover. */
   cover?: string;
 }
 
@@ -13,11 +13,11 @@ export const playbackModes = ['sequential', 'list-loop', 'single-loop'] as const
 export type PlaybackMode = (typeof playbackModes)[number];
 
 export interface MusicConfig {
-  /** false removes the player; an empty playlist keeps its disabled shell. */
+  /** Set false to hide the player (an empty playlist keeps a disabled shell). */
   enabled: boolean;
-  /** Cover shown when a track does not provide its own. */
+  /** Fallback cover path or HTTPS URL when a track omits cover. */
   defaultCover: string;
-  /** Sequential stops after the last track; the two loop modes repeat the list or current track. */
+  /** Initial playback mode: 'sequential', 'list-loop', or 'single-loop'. */
   defaultPlaybackMode: PlaybackMode;
 }
 

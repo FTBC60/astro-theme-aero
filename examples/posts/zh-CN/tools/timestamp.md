@@ -5,7 +5,6 @@ slug: timestamp-tool-example
 publish: false
 ---
 
-检查工具文件后再发布本篇。入口旁的 manifest.json 明确列出需要交付的文件；主题不扫描运行依赖。
+文章内嵌多文件 HTML 工具示例。所需文件由 `timestamp/manifest.json` 列出（`"download": true` 会同时启用 ZIP 下载按钮）。检查工具内容后再将 `publish` 设为 `true`。
 
 ![iframe: 时间戳转换](./timestamp/index.html)
-

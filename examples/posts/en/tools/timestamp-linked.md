@@ -7,10 +7,10 @@ publish: false
 
 [Open the timestamp tool](./timestamp/index.html?mode=standalone#result)
 
-Reference links can include inline formatting.
+Reference links with inline formatting also work:
 
 [**Open in a new tab** with this reference][timestamp]
 
 [timestamp]: ./timestamp/index.html?mode=reference#result "Timestamp converter"
 
-The adjacent manifest.json selects the published files. Both links share the article's package copy and retain their query parameters and fragments.
+Ordinary links open the packaged tool in a new tab while keeping query parameters and `#` fragments, using the files declared in `timestamp/manifest.json`.

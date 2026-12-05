@@ -23,13 +23,13 @@ $$
 \end{aligned}
 $$
 
-较长的公式应能在窄屏中横向滚动：
+较长的公式在窄屏中可横向滚动：
 
 $$
 \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi} \quad\text{and}\quad \sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}
 $$
 
-普通金额写成 \$20；代码中的 `$a^2$` 应保持原样：
+普通金额写成 \$100；代码中的 `$a^2$` 会保持原样：
 
 ```text
 $a^2$ is shown as code, not as a formula.

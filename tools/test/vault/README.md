@@ -1,11 +1,11 @@
-# 完整 Vault 验收样本 / Complete Vault fixture
+# 完整 Vault 合成样本
 
-`Notes/` 是只含合成内容的测试 Vault，可整目录复制到独立的 NAS 测试目录。不要覆盖自己的真实日记。它不会随默认 `src/content/posts/` 自动发布。
+`Notes/` 目录仅包含用于测试的合成内容，不会随默认配置（`./src/content/posts`）自动发布。手动在 NAS 上验证时，请将 `Notes/` 完整复制到独立的测试目录中，避免影响真实笔记。
 
-`Notes/` contains synthetic content only. Copy it to a separate test directory; keep your real notes separate. The default content directory does not publish this fixture.
+样本内包含：
+- 同目录 SVG 图片与有效 PDF（含中文和空格文件名）
+- 嵌套子目录笔记与跨篇共享附件
+- 未引用附件、私人笔记（无 Frontmatter）、草稿与模板
+- `.obsidian/` 隐藏目录与隐藏笔记
 
-包含同目录 SVG、有效 PDF、中文和空格文件名、子目录笔记、共享附件、未引用附件、私人笔记、模板和隐藏文件。图片/PDF 中的文字只是测试标记。
-
-Includes local SVG images, a valid PDF, Chinese filenames with spaces, nested notes, shared and unused attachments, private notes, templates, and hidden files. Image/PDF text is test content.
-
-操作、预期路径及撤稿验收见[中文指南](../validation-docs/zh-CN/VAULT-VALIDATION.md) / [English guide](../validation-docs/en/VAULT-VALIDATION.md)。
+详细测试步骤、预期输出路径及撤稿验证见[完整 Vault 验收指南](../validation-docs/vault-validation.md)。
