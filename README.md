@@ -13,6 +13,8 @@ Blog authors: download the `*-theme.tar.gz` theme package from [Releases](https:
 - [简体中文文档](docs/zh-CN/README.md)
 - [English documentation](docs/en/README.md)
 
+AI Agent 辅助写作与工具开发见 [AI Agent Skills（中文）](docs/zh-CN/README.md#ai-agent-skills) / [AI Agent Skills (EN)](docs/en/README.md#ai-agent-skills)（位于 `.agents/skills/`）。
+
 ## Obsidian 设置 / Obsidian setup
 
 使用 Obsidian 写日记时，请在 **设置 → 文件与链接** 核对以下项目。已有 Wiki 链接需手动转换；更改设置只影响之后自动生成的链接。
@@ -26,11 +28,11 @@ When writing in Obsidian, check **Settings → Files and links**. Convert existi
 | 新附件的默认位置 / Default location for new attachments | 与当前文件相同的文件夹 / Same folder as current file |
 | 自动更新内部链接 / Automatically update internal links | 建议开启 / On (recommended) |
 
-图片使用 `![照片](./photo.png)`，文件使用 `[附件](./document.pdf)`。当前主题不解析 `![[photo.png]]` 等 Wiki 链接语法。
+图片使用 `![照片](./photo.png)`，文件使用 `[附件](./document.pdf)`。主题编译笔记时不会解析 `![[photo.png]]` 等 Wiki 链接语法。
 
 Use Markdown images and links as shown above. The theme does not resolve Obsidian Wikilink syntax.
 
-正文沿用常规 Markdown 换行规则：单次回车是软换行，生成的 HTML 文本中通常保留该换行字符，由浏览器折叠显示为空格；空一行会分成两个段落（`<p>`），并非段内硬换行。需要同一段内换行时，在行尾添加反斜杠 `\` 或两个普通半角空格，再回车，即生成 `<br>`。主题不自动将所有单次回车转换为硬换行。
+正文沿用常规 Markdown 换行规则：单次回车是软换行，生成的 HTML 文本中通常保留该换行字符，由浏览器折叠显示为空格；空一行会分成两个段落（`<p>`），并非段内硬换行。需要同一段内换行时，在行尾添加反斜杠 `\` 或两个普通半角空格，再回车，即生成 `<br>`。主题编译笔记时不会自动将所有单次回车转换为硬换行。
 
 Body text keeps standard Markdown line handling: a single newline is a soft break, usually retained in HTML text and collapsed to a space by the browser. A blank line separates paragraphs (`<p>`). For a hard break within one paragraph (`<br>`), end the line with a backslash or two ordinary spaces before the newline. See [CommonMark line breaks](https://spec.commonmark.org/0.31.2/#soft-line-breaks).
 

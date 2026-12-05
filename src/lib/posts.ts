@@ -47,7 +47,6 @@ export function allTags(posts: Post[]): { name: string; slug: string; posts: Pos
   for (const post of posts) {
     for (const name of new Set(post.data.tags)) {
       const slug = tagSlug(name);
-      if (!slug) throw new Error(`Empty tag in ${post.id}`);
       const existing = map.get(slug);
       if (existing && existing.name !== name) {
         throw new Error(`Tag path collision: "${existing.name}" and "${name}" both map to ${slug}`);

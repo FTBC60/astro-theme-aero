@@ -1,8 +1,7 @@
-import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
+import { lstat, readFile, readdir } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, posix, relative, sep } from 'node:path';
 import { zipSync } from 'fflate';
 import { createResourceCache, memoize } from './note-assets.mjs';
-import { inside } from '../../tools/lib/paths.mjs';
 
 export function checkedManifest(data, fail) {
   if (!data || typeof data !== 'object' || Array.isArray(data)
@@ -70,17 +69,14 @@ export async function expandToolPackage({ entry, root, target }, cache = createR
 }
 
 /** Generate deterministic ZIP bytes from pre-indexed source paths. */
-export async function createToolArchive(archive, assetSources, root) {
+export async function createToolArchive(archive, assetSources) {
   const entryDir = posix.dirname(archive.entry);
-  const entries = await Promise.all([...archive.manifest.files].sort().map(async (file) => {
-    const source = await realpath(assetSources.get(posix.join(entryDir, file)));
-    if (!inside(root, source)) throw new Error(`Cannot create tool archive ${archive.target}: file escapes notesDir`);
-    return [file, await readFile(source)];
-  }));
-  const manifestSource = await realpath(join(dirname(assetSources.get(archive.entry)), 'manifest.json'));
-  if (!inside(root, manifestSource)) throw new Error(`Cannot create tool archive ${archive.target}: manifest escapes notesDir`);
+  const entries = await Promise.all([...archive.manifest.files].sort().map(async (file) => [
+    file,
+    await readFile(assetSources.get(posix.join(entryDir, file))),
+  ]));
   const files = Object.create(null);
   for (const [file, bytes] of entries) files[file] = bytes;
-  files['manifest.json'] = await readFile(manifestSource);
+  files['manifest.json'] = await readFile(join(dirname(assetSources.get(archive.entry)), 'manifest.json'));
   return zipSync(files, { level: 6, mtime: new Date(1980, 0, 1) });
 }

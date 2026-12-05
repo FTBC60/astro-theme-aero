@@ -179,13 +179,11 @@ export function createPlaybackSession({ audio, playlistUrl, defaultCover, base, 
     if (disposed || candidate !== job || tracks[index]?.src !== src) return;
     if (!blob) { failTrack(job.error ?? { kind: 'network' }); return; }
     candidate = undefined;
-    try {
-      loaded = { src, url: URL.createObjectURL(blob) };
-      trackStatus = 'initializing';
-      audio.setSource(loaded.url);
-      emit();
-      audio.reload();
-    } catch { failTrack({ kind: 'decode' }); }
+    loaded = { src, url: URL.createObjectURL(blob) };
+    trackStatus = 'initializing';
+    audio.setSource(loaded.url);
+    emit();
+    audio.reload();
   };
   const pause = () => {
     if (disposed) return;

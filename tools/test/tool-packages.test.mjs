@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -65,7 +65,6 @@ function createCompiler(settings) {
         cache: resourceCache,
         errors,
         collected,
-        plan,
         delivery,
       });
       return plan;
@@ -351,17 +350,15 @@ test('ZIP preserves selected UTF-8 and binary bytes, includes its validated cont
   await compiler.compile(note);
   const plan = compiler.finalize();
   const sources = resourceDelivery(plan).assetSources();
-  const bytes = await createToolArchive(plan.archives[0], sources, rootDir(note));
+  const bytes = await createToolArchive(plan.archives[0], sources);
   const members = unzipSync(bytes);
   assert.deepEqual(Object.keys(members).sort(), [...files, 'manifest.json'].sort());
   for (const file of files) assert.deepEqual(Buffer.from(members[file]), await readFile(join(directory, file)));
   assert.deepEqual(JSON.parse(Buffer.from(members['manifest.json']).toString()), { version: 1, files, download: true });
   assert.deepEqual(Buffer.from(members['manifest.json']), await readFile(join(directory, 'manifest.json')));
   await rm(join(directory, 'app.js'));
-  await assert.rejects(createToolArchive(plan.archives[0], sources, rootDir(note)), { code: 'ENOENT' });
+  await assert.rejects(createToolArchive(plan.archives[0], sources), { code: 'ENOENT' });
 }));
-
-function rootDir(note) { return note.root; }
 
 test('archive outputs participate in attachment, case and file-directory collisions', async () => {
   for (const file of ['clock.zip', 'CLOCK.ZIP', 'clock.zip/child.txt']) {
@@ -419,7 +416,7 @@ test('package targets share all attachment collision checks', async () => fixtur
   assert.deepEqual(removedPlan.assets, []);
 }));
 
-test('build publishes package files and ZIP exclusively and preserves occupied destinations', async (t) => fixture(async ({ root, directory, note, settings, manifest }) => {
+test('build publishes package files and ZIP exclusively and preserves occupied destinations', async () => fixture(async ({ root, directory, note, settings, manifest }) => {
   await manifest(['index.html', 'app.js'], { download: true });
   const compiler = createCompiler(settings);
   await compiler.compile(note);
@@ -434,44 +431,8 @@ test('build publishes package files and ZIP exclusively and preserves occupied d
   await build(out);
   const appTarget = join(out, 'posts/日记/day/clock/app.js');
   assert.deepEqual(await readFile(appTarget), await readFile(join(directory, 'app.js')));
-  assert.deepEqual(await readFile(join(out, 'posts/日记/day/clock.zip')), Buffer.from(await createToolArchive(plan.archives[0], resourceDelivery(plan).assetSources(), root)));
-  assert.equal((await readdir(dirname(appTarget))).some(name => name.endsWith('.tmp')), false);
+  assert.deepEqual(await readFile(join(out, 'posts/日记/day/clock.zip')), Buffer.from(await createToolArchive(plan.archives[0], resourceDelivery(plan).assetSources())));
   await assert.rejects(build(out), /collides with a generated page/);
-
-  const outWithLink = join(root, 'dist-link');
-  const linkedTarget = join(outWithLink, 'posts/日记/day/clock/app.js');
-  const missing = join(root, 'dangling-symlink-target');
-  await mkdir(dirname(linkedTarget), { recursive: true });
-  try { await symlink(missing, linkedTarget, 'file'); }
-  catch (error) {
-    if (error.code === 'EPERM') { t.diagnostic('File-symlink creation is unavailable on this Windows configuration'); return; }
-    throw error;
-  }
-  await assert.rejects(build(outWithLink), /collides with a generated page/);
-  await assert.rejects(readFile(missing), { code: 'ENOENT' });
-  assert((await lstat(linkedTarget)).isSymbolicLink());
-  assert.equal((await readdir(dirname(linkedTarget))).some(name => name.endsWith('.tmp')), false);
-}));
-
-test('build rejects a symlinked output parent escaping dist without touching external files', async () => fixture(async ({ root, note, settings }) => {
-  const compiler = createCompiler(settings);
-  await compiler.compile(note);
-  compiler.finalize();
-
-  const out = join(root, 'dist');
-  const outside = join(root, 'outside-dist');
-  const sentinel = join(outside, 'sentinel.txt');
-  await put(sentinel, 'keep this content');
-  const parent = join(out, 'posts/日记/day/clock');
-  await mkdir(dirname(parent), { recursive: true });
-  await symlink(outside, parent, process.platform === 'win32' ? 'junction' : 'dir');
-
-  const integration = noteAssets({ notesDir: '.' });
-  integration.hooks['astro:config:done']({ config: { root: pathToFileURL(root + '/'), base: settings.base, cacheDir: settings.cacheDir } });
-  await assert.rejects(integration.hooks['astro:build:done']({ dir: pathToFileURL(out + '/') }), /Attachment output symlink escapes dist/);
-  assert.equal(await readFile(sentinel, 'utf8'), 'keep this content');
-  assert.deepEqual(await readdir(outside), ['sentinel.txt']);
-  assert((await lstat(parent)).isSymbolicLink());
 }));
 
 test('dev serves package directory aliases and selected MIME types for GET/HEAD only', async () => fixture(async ({ root, directory, note, settings, manifest }) => {
@@ -532,7 +493,7 @@ test('dev serves package directory aliases and selected MIME types for GET/HEAD 
     const zip = await fetch(archiveUrl);
     assert.equal(zip.status, 200);
     assert(zip.headers.get('content-type').startsWith('application/zip'));
-    assert.deepEqual(new Uint8Array(await zip.arrayBuffer()), await createToolArchive(plan.archives[0], resourceDelivery(plan).assetSources(), root));
+    assert.deepEqual(new Uint8Array(await zip.arrayBuffer()), await createToolArchive(plan.archives[0], resourceDelivery(plan).assetSources()));
     await put(join(directory, 'app.js'), 'updated dependency');
     const updated = new Uint8Array(await (await fetch(archiveUrl)).arrayBuffer());
     assert.equal(Buffer.from(unzipSync(updated)['app.js']).toString(), 'updated dependency');

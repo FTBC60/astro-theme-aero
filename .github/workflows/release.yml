@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build (for example v1.6.0)
+        description: Existing version tag to build (for example v1.6.1)
         required: true
         type: string
 
@@ -91,21 +91,19 @@ jobs:
           解压主题包后进入 `astro-theme-aero/`，运行 `npm ci` 和 `npm run dev`，按中英文文档配置博客。
           Extract the theme package, enter `astro-theme-aero/`, run `npm ci` and `npm run dev`, and follow the included guides.
 
-          ### v1.6.0 — Native Astro pipeline and zero-copy Publisher
+          ### v1.6.1 — AI Agent Skills and streamlined asset/player internals
 
-          - Publisher 改为复用软链工作区，以发布清单、Astro 构建、Wrangler 部署三步完成任务。取消源码和 Vault 全量复制、指纹重复扫描、快照及本地状态文件，减少 NAS 磁盘 I/O。
-          - Publisher now reuses a symlinked workspace to scan published notes, build with Astro, and deploy with Wrangler. Full theme/Vault copies, repeated fingerprint scans, snapshots, and local status files have been removed to reduce NAS disk I/O.
-          - 笔记编译交还 Astro 原生 `glob()` 和 Content Store，文件名由 `tinyglobby.escapePath()` 转义，完整加载时清空缓存以更新工具包和文章互链依赖。
-          - Notes use Astro's native `glob()` and Content Store, `tinyglobby.escapePath()` for safe path patterns, and a clean store on full reloads so external tool and cross-post changes are reflected.
-          - HTML 工具包、附件和内部互链在单次构建中共享缓存，减少目录枚举与重复文件系统调用。
-          - Tool packages, attachments, and internal links reuse per-build caches to reduce repeated directory scans and filesystem operations.
+          - 新增 `.agents/skills/`（`aero-tool-development`、`aero-tool-packaging`、`aero-content-authoring`）并随作者主题包一同分发；更新中英文 `README.md` 与 `CONFIGURATION.md` 的 AI Agent Skills 入口及资源引用/嵌入说明。
+          - Add `.agents/skills/` (`aero-tool-development`, `aero-tool-packaging`, `aero-content-authoring`) and ship them in author theme archives; add AI Agent Skills entry sections and resource reference/embed guidance to the bilingual `README.md` and `CONFIGURATION.md` guides.
+          - 清理笔记附件交付、工具包 ZIP 打包、标签聚合及音频加载中的历史冗余防御检查、死分支与无用状态，保留外部边界校验与文件冲突保护，并同步更新回归测试。
+          - Remove redundant defensive checks, dead branches, and unused state across note-asset delivery, tool-package archiving, tag aggregation, and audio track loading while preserving boundary validation and file-collision checks, with updated regression tests.
 
-          **NAS 升级 / NAS migration**
+          **升级说明 / Upgrade notes**
 
-          - 容器内定时器已移除。请改用 Synology DSM 任务计划触发 `docker compose run --rm publisher`。Linux 构建/发布任务使用系统 `flock -n` 防止并发。
-          - Container scheduling has been removed. Schedule `docker compose run --rm publisher` with Synology DSM Task Scheduler. Linux jobs now use `flock -n` to prevent concurrent runs.
-          - 按新版 `examples/deployment/compose.yaml` 更新配置，移除 `CRON_SCHEDULE`、`TZ`、`WORKER_NAME` 与常驻 `restart` 设置。升级后执行 `npm ci` 并重建 Publisher Docker 镜像。
-          - Update configuration using the new `examples/deployment/compose.yaml` and remove `CRON_SCHEDULE`, `TZ`, `WORKER_NAME`, and long-running `restart` settings. Run `npm ci` and rebuild the Publisher Docker image after upgrading.
+          - 主题包内已包含 `.agents/skills/`，支持自动发现的 AI 客户端可直接使用，或按路径读取对应的 `SKILL.md`。
+          - Author theme archives now include `.agents/skills/`; AI clients with skill discovery can use them directly, or read each `SKILL.md` by path.
+          - 升级后运行 `npm ci`，NAS 用户从实际使用的同一份主题源码重建 Publisher 镜像，以保持工具链和依赖清单一致。
+          - After upgrading, run `npm ci`. NAS users should rebuild the Publisher image from the exact theme source in use so package manifests remain aligned.
 
 
           The theme package follows ADR-0013: production theme/tools, default assets, author examples and guides; no tests, CI files or developer maintenance records. Verify the download with `SHA256SUMS.txt`.

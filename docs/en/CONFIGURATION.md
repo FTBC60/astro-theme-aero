@@ -4,9 +4,11 @@
 
 This guide is for authors using Aero to build a blog. The four main configuration files are in `src/config/`. Posts default to `src/content/posts/`, with an optional external notes directory, and the About page is `src/content/pages/about.md`.
 
+For content tasks, go directly to [frontmatter](#write-posts), [article resources](#attachments-alongside-notes), [HTML packages](#embedded-html-tools), [independent access](#open-an-html-tool-independently), [downloads](#download-tool-files) or [math](#math-formulas). For AI-assisted workflows, see [AI Agent Skills](README.md#ai-agent-skills); [deployment](DEPLOYMENT.md) covers compilation and publishing.
+
 ## Prepare the site and assets
 
-Node.js 22.22 or later is recommended to satisfy the current locked dependencies. Run `npm ci` and `npm run dev` in the theme directory, then open the local address shown in the terminal.
+Use Node.js 24. Run `npm ci` and `npm run dev` in the theme directory, then open the local address shown in the terminal.
 
 For a file in `public/`, use a path that starts with `/` **without `public`**. For example, write `public/image/avatar.jpg` as `/image/avatar.jpg` and `public/audio/song.mp3` as `/audio/song.mp3`. Image and audio fields also accept full HTTPS URLs. Local paths in configuration are adjusted for the site's `base` prefix. The avatar, wallpaper, and music covers have separate settings; changing one does not change the others.
 
@@ -177,6 +179,20 @@ Touch or mouse opening focuses the mobile sidebar container; keyboard or assisti
 
 Blog notes continue to reference same-directory or shared attachments with relative source paths. Published body-image URLs include the deployment base and post path, so entering or returning to an article cannot resolve an image against the previous page. Attachment selection, output locations and withdrawal cleanup are unchanged.
 
+### Resource references and embeds
+
+```md
+[Download](./example.swf)
+
+![Photo](./example.png)
+
+[Open Tool](./tool/index.html)
+
+![iframe: Tool](./tool/index.html)
+```
+
+Ordinary Markdown links reference resources; images embed them in the article. Aero intentionally retains the exclamation mark and adds the exact lowercase `iframe:` marker to embed an independent HTML app. Frontend tools are interactive attachments, at the same content level as pictures and downloadable files. A plain SWF link provides a file reference, not playback or an automatic download control. An article may combine these forms without theme core changes. For a multi-file app, the referenced `index.html` needs the manifest described below.
+
 ### Attachments alongside notes
 
 A directory per diary entry keeps notes and attachments together. Copy the complete [attachment example directory](../../examples/posts/en/attachments/) into your notes directory:
@@ -213,7 +229,7 @@ Only attachments referenced by published posts through standard Markdown images,
 
 In Obsidian, use attachments in the same folder as the note, paths relative to the current file, and standard Markdown links. Wikilinks (`![[file]]`), note embeds, and local attachment paths in raw HTML are outside this feature's scope.
 
-When customizing `astro.config.mjs`, keep the `noteAssets(contentConfig)` integration (which registers `remarkNoteAssets` automatically). Missing it raises `Note compilation requires the noteAssets integration` or `Incomplete note compilation`; fix the configuration and rerun checks and builds. Per-post attachment and tool declarations are persisted in Astro's Content Store cache.
+The existing `noteAssets(contentConfig)` integration registers `remarkNoteAssets` automatically; content authors do not need to change `astro.config.mjs`. The loader requires that integration and reports `Note compilation requires the noteAssets integration` if it is missing. Each full load re-renders published Markdown and collects the resource delivery plan in memory; there is no author-managed compilation cache or resource-plan version to configure.
 
 ### Embedded HTML tools
 

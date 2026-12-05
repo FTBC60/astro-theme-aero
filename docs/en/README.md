@@ -4,13 +4,34 @@
 
 An Astro static blog theme based on [hexo-theme-aero](https://github.com/5h1nnN/hexo-theme-aero). It retains the Aero glass panels, a two-column desktop layout, and a mobile sidebar. It includes posts, archives, tags, customizable theme colors, and a music player.
 
+## Find the right guide
+
+| Task | Start here |
+| --- | --- |
+| Install and configure the theme | Quick start below; [configuration](CONFIGURATION.md) |
+| Write Markdown and frontmatter | [Write posts](CONFIGURATION.md#write-posts) |
+| Organize article images and files | [Attachments](CONFIGURATION.md#attachments-alongside-notes) |
+| Develop or package independent frontend tools | [AI Agent Skills](#ai-agent-skills); [package protocol](CONFIGURATION.md#embedded-html-tools) |
+| Build and deploy | Check and build below; [deployment](DEPLOYMENT.md) |
+| Maintain theme core | In a full source checkout, read `tools/test/README.md` and `docs/adr/`; adding an article tool uses the content workflow above |
+
+## AI Agent Skills
+
+| Request | Skill | Deliverable |
+| --- | --- | --- |
+| Build a new interactive tool or ARG widget | `aero-tool-development` | Standalone HTML app |
+| Package an existing static, Ruffle, or WASM app | `aero-tool-packaging` | Single HTML or manifest directory package |
+| Write posts, diaries, or embed/link tools | `aero-content-authoring` | Markdown with frontmatter and resource links |
+
+Skills live in `.agents/skills/`—clients supporting auto-discovery can use them directly, otherwise read the matching `SKILL.md` by path; see [configuration](CONFIGURATION.md#embedded-html-tools) for the underlying protocol.
+
 ## Download the theme package
 
-Open [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest) and download `astro-theme-aero-v1.6.0-theme.tar.gz` (use the matching version for later releases). This author package contains configurable theme source, default assets, examples, and usage guides. GitHub’s automatic “Source code” archives are full repository snapshots with developer materials; select the asset ending in `-theme.tar.gz`. Extract it, enter `astro-theme-aero/`, then follow the installation steps below. Use `SHA256SUMS.txt` from the same Release to verify download integrity.
+Open [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest) and download `astro-theme-aero-v1.6.1-theme.tar.gz` (use the matching version for later releases). This author package contains configurable theme source, default assets, examples, and usage guides. GitHub’s automatic “Source code” archives are full repository snapshots with developer materials; select the asset ending in `-theme.tar.gz`. Extract it, enter `astro-theme-aero/`, then follow the installation steps below. Use `SHA256SUMS.txt` from the same Release to verify download integrity.
 
 ## Quick start
 
-Node.js 22.22 or later is recommended to satisfy the current locked dependencies. In the theme directory, run:
+Use Node.js 24. In the theme directory, run:
 
 ```bash
 npm ci
@@ -87,7 +108,7 @@ The generated static site is written to `dist/`.
 
 Two automated deployment options to Cloudflare Workers are supported (both share the root `wrangler.json` and `tools/deploy.mjs`):
 
-- **Option 1 (Synology NAS container)**: Run a persistent publisher in Container Manager with cron, timezone, Cloudflare credentials, and a read-only notes mount configured in Compose.
+- **Option 1 (Synology NAS container)**: Configure Cloudflare credentials and read-only mounts in Compose. Synology DSM Task Scheduler starts the one-shot publisher with `docker compose run --rm publisher`; the container has no built-in cron daemon.
 - **Option 2 (GitHub Actions)**: Use the repository as a GitHub Template (or copy [publish.yml](../../examples/deployment/publish.yml)), commit notes to `src/content/posts/`, and configure Cloudflare Secrets in GitHub to build and deploy on push or schedule.
 
 See the [deployment guide](DEPLOYMENT.md) for setup, dry runs, logs, and troubleshooting.
@@ -106,6 +127,8 @@ Site exports select `public/` resources before building using the theme's root `
 Export copies selected resources into a temporary directory, checks and builds, and archives that output. Original public files, notes settings, and existing `dist/` are preserved; temporary export files are cleaned up. Regular `dev` / `build` use the original inputs; use site archives or Publisher for delivery.
 
 Source archives omit test and prototype commands from `package.json`. Keep the Publisher image's `package.json` and lockfile compatible with the mounted theme when updating dependencies.
+
+The author-delivery allowlist includes `.agents/skills/`, the usage guides, and the author examples.
 
 ## Features
 

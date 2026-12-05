@@ -4,13 +4,34 @@
 
 这是基于 [hexo-theme-aero](https://github.com/5h1nnN/hexo-theme-aero) 的 Astro 静态博客主题。它保留了 Aero 风格的玻璃窗框、桌面双栏与移动端侧栏，并提供文章、归档、标签、可自定义主题色及音乐播放器。
 
+## 按任务查找文档
+
+| 任务 | 阅读入口 |
+| --- | --- |
+| 安装与配置主题 | 下文快速开始；[配置指南](CONFIGURATION.md) |
+| Markdown 与 Frontmatter 创作 | [写文章](CONFIGURATION.md#写文章) |
+| 管理文章图片与文件 | [同目录附件](CONFIGURATION.md#同目录附件) |
+| 开发或封装独立前端工具 | [AI Agent Skills](#ai-agent-skills)；[工具包协议](CONFIGURATION.md#嵌入-html-工具) |
+| 编译与部署 | 下文检查与构建；[部署指南](DEPLOYMENT.md) |
+| 主题核心维护 | 在完整源码中阅读 `tools/test/README.md`、`docs/adr/`；新增文章工具使用上面的内容流程 |
+
+## AI Agent Skills
+
+| 任务需求 | Skill | 交付物 |
+| --- | --- | --- |
+| 开发新交互工具或 ARG 机关 | `aero-tool-development` | 可独立运行的 HTML 应用 |
+| 封装已有静态前端、Ruffle 或 WASM 产物 | `aero-tool-packaging` | 单 HTML 或带清单的目录工具包 |
+| 撰写文章、日记或引用/嵌入工具 | `aero-content-authoring` | 符合规范的 Frontmatter 与资源引用 |
+
+Skills 位于 `.agents/skills/`，支持自动发现的客户端可直接使用，否则按路径读取对应的 `SKILL.md`；底层协议见[配置指南](CONFIGURATION.md#嵌入-html-工具)。
+
 ## 下载主题包
 
-前往 [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest)，下载 `astro-theme-aero-v1.6.0-theme.tar.gz`（后续版本使用对应版本号）。它是面向博客作者的主题包，包含可配置源码、默认资源、示例和中英文使用文档。GitHub 自动附带的 “Source code” 是完整仓库快照，包含开发资料，请选择名称以 `-theme.tar.gz` 结尾的附件。解压后进入 `astro-theme-aero/`，再执行下面的安装步骤。可用同一 Release 的 `SHA256SUMS.txt` 核对下载完整性。
+前往 [GitHub Releases](https://github.com/FTBC60/astro-theme-aero/releases/latest)，下载 `astro-theme-aero-v1.6.1-theme.tar.gz`（后续版本使用对应版本号）。它是面向博客作者的主题包，包含可配置源码、默认资源、示例和中英文使用文档。GitHub 自动附带的 “Source code” 是完整仓库快照，包含开发资料，请选择名称以 `-theme.tar.gz` 结尾的附件。解压后进入 `astro-theme-aero/`，再执行下面的安装步骤。可用同一 Release 的 `SHA256SUMS.txt` 核对下载完整性。
 
 ## 快速开始
 
-推荐使用 Node.js 22.22 或更高版本，以满足当前锁定依赖的版本要求。在主题目录运行：
+使用 Node.js 24。在主题目录运行：
 
 ```bash
 npm ci
@@ -87,7 +108,7 @@ npm run preview
 
 支持两种自动部署到 Cloudflare Workers 的方式（共用根目录 `wrangler.json` 与 `tools/deploy.mjs`）：
 
-- **方案一（群晖 NAS 容器定时发布）**：在 Container Manager 中通过 Compose 配置 cron 表达式、时区和 Cloudflare 凭据，只读挂载笔记目录。
+- **方案一（群晖 NAS 容器定时发布）**：通过 Compose 配置 Cloudflare 凭据和只读挂载；由群晖 DSM 任务计划执行 `docker compose run --rm publisher`，启动单次发布容器，容器内没有 cron 调度器。
 - **方案二（GitHub Actions 发布）**：将主题用作 GitHub Template（或复制 [publish.yml](../../examples/deployment/publish.yml)），把笔记提交到 `src/content/posts/` 并在仓库配置 Cloudflare Secrets，推送或定时触发自动构建与部署。
 
 详细步骤、dry run、日志与排错见[部署指南](DEPLOYMENT.md)。
@@ -106,6 +127,8 @@ npm run preview
 export 将选中的资源复制到临时目录，检查并构建后打包；原 `public/`、笔记配置和已有 `dist/` 保留，临时目录在成功或失败后清理。常规 `dev` / `build` 使用原主题输入，正式发布请使用站点包或 Publisher。
 
 源码包与仓库版本的 npm 命令不同：源码包不含测试或原型命令。使用 Publisher 时，请确保构建镜像的 `package.json` / 锁文件与所挂载主题兼容。
+
+作者包白名单包含 `.agents/skills/`、使用文档和作者示例。
 
 ## 主要功能
 

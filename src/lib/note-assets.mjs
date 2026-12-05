@@ -102,13 +102,13 @@ export function finalizeResourcePlan({ assets, toolEntries, archives, postIds })
 /** Build the active delivery plan from resources collected during the current compilation. */
 export function applyCollectedResources(state) {
   const entries = [...state.collected.values()];
-  state.plan = finalizeResourcePlan({
+  const plan = finalizeResourcePlan({
     assets: entries.flatMap(entry => entry.assets),
     toolEntries: entries.flatMap(entry => entry.toolEntries),
     archives: entries.flatMap(entry => entry.archives),
     postIds: entries.map(entry => entry.id),
   });
-  state.delivery = resourceDelivery(state.plan);
+  state.delivery = resourceDelivery(plan);
 }
 
 /** Query verified resources for Dev routing and enumerate the identical Build outputs. */

@@ -4,9 +4,11 @@
 
 这份指南面向使用本主题建立博客的作者。四个主要配置文件都在 `src/config/`；文章默认写在 `src/content/posts/`，也可指定外部笔记目录，关于页写在 `src/content/pages/about.md`。
 
+内容任务可直接查阅 [Frontmatter](#写文章)、[文章资源](#同目录附件)、[HTML 工具包](#嵌入-html-工具)、[独立访问](#独立打开-html-工具)、[下载](#下载工具文件)或[公式](#数学公式)。AI 辅助创作流程见 [AI Agent Skills](README.md#ai-agent-skills)，[部署指南](DEPLOYMENT.md) 说明编译发布。
+
 ## 准备站点与资源
 
-推荐安装 Node.js 22.22 或更高版本，以满足当前锁定依赖的版本要求。在主题根目录运行 `npm ci` 和 `npm run dev`，再打开终端显示的本地地址。存放在 `public/` 下的文件，在配置中写成以 `/` 开头的路径，**不要包含 `public`**。例如 `public/image/avatar.jpg` 写成 `/image/avatar.jpg`；`public/audio/song.mp3` 写成 `/audio/song.mp3`。图片和音频字段也可以使用完整的 HTTPS 地址。本地配置路径会按站点的 `base` 前缀处理。头像、壁纸和歌曲封面分别指定，换壁纸不会改变其他图片。
+使用 Node.js 24。在主题根目录运行 `npm ci` 和 `npm run dev`，再打开终端显示的本地地址。存放在 `public/` 下的文件，在配置中写成以 `/` 开头的路径，**不要包含 `public`**。例如 `public/image/avatar.jpg` 写成 `/image/avatar.jpg`；`public/audio/song.mp3` 写成 `/audio/song.mp3`。图片和音频字段也可以使用完整的 HTTPS 地址。本地配置路径会按站点的 `base` 前缀处理。头像、壁纸和歌曲封面分别指定，换壁纸不会改变其他图片。
 
 | 内容 | 默认文件或目录 | 配置位置 |
 | --- | --- | --- |
@@ -173,6 +175,20 @@ publish: true
 
 博客笔记仍使用相对路径引用同目录或共享附件；发布后的正文图片 URL 会包含部署子目录及文章路径，避免从其他页面进入或返回文章时按旧页面解析。附件的发布范围、文件位置及撤稿清理规则不变。
 
+### 资源引用与嵌入
+
+```md
+[Download](./example.swf)
+
+![Photo](./example.png)
+
+[Open Tool](./tool/index.html)
+
+![iframe: Tool](./tool/index.html)
+```
+
+普通 Markdown 链接引用资源，标准图片语法将资源呈现在文章内部。Aero 有意保留感叹号，并通过精确的小写 `iframe:` 标识嵌入独立 HTML 应用。前端工具是交互式附件，与图片和下载文件处于同一内容层级。普通 SWF 链接只是文件引用，不会播放或自动增加下载控件。文章组合这些形式无需修改主题核心；多文件应用引用的 `index.html` 需要下文规定的清单。
+
 ### 同目录附件
 
 推荐每篇日记使用一个文件夹。可复制[附件示例](../../examples/posts/zh-CN/attachments/)整文件夹到笔记目录：
@@ -209,7 +225,7 @@ cover: ./photo.svg
 
 Obsidian 建议使用“与当前文件相同目录”的附件位置、“相对于当前文件”的链接格式，并关闭 Wiki 链接。`![[附件]]`、笔记嵌入和原始 HTML 中的本地附件路径不属于此次支持范围；请使用标准 Markdown。
 
-自定义 `astro.config.mjs` 时，请保留 `noteAssets(contentConfig)` integration（它会自动注入 `remarkNoteAssets`）。缺少该集成会报 `Note compilation requires the noteAssets integration` 或 `Incomplete note compilation`，请修复配置后重新检查和构建。文章所需附件与工具包声明随 Astro Content Store 缓存管理。
+现有 `noteAssets(contentConfig)` integration 会自动注入 `remarkNoteAssets`，内容创作无需修改 `astro.config.mjs`。加载器要求该集成存在，缺少时会报 `Note compilation requires the noteAssets integration`。每次完整加载会重新渲染已发布 Markdown，并在内存中收集资源交付计划；作者无需管理编译缓存或配置资源计划版本。
 
 ### 嵌入 HTML 工具
 

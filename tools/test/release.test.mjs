@@ -52,7 +52,7 @@ for (const external of [false, true]) {
     try {
       await mkdir(root);
       await put(env.GIT_CONFIG_GLOBAL, '');
-      for (const name of ['src', 'public', 'tools', 'docs', 'examples', ...sourceFiles]) {
+      for (const name of ['src', 'public', 'tools', 'docs', 'examples', '.agents/skills', ...sourceFiles]) {
         await cp(join(project, name), join(root, name), { recursive: true });
       }
       await symlink(join(project, 'node_modules'), join(root, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
@@ -70,6 +70,7 @@ for (const external of [false, true]) {
       await put(join(root, 'tools/test/secret-fixture.txt'), 'test input');
       await put(join(root, 'tools/unlisted-tool.mjs'), '// developer-only script');
       await put(join(root, '.github/workflows/developer-only.yml'), 'name: repository-only');
+      await put(join(root, 'AGENTS.md'), 'developer-only instructions');
       const notesConfig = `export const contentConfig = { notesDir: ${JSON.stringify(external ? notes : './笔记')} };\n`;
       await put(join(root, 'src/config/content.config.ts'), notesConfig);
       await put(join(notes, 'day.md'), '---\ntitle: Published note\ndate: "2026-10-29"\npublish: true\ncover: ./cover.svg\n---\nA formula: $x^2$.\n\n[download](./document.txt)');
@@ -124,7 +125,11 @@ for (const external of [false, true]) {
       for (const name of ['src/content/pages/about.md', 'src/pages/about.astro', 'examples/pages/en/about.md', 'examples/pages/zh-CN/about.md']) {
         assert(members.includes(`${packageName}/${name}`), name);
       }
+      for (const name of ['.agents/skills/aero-content-authoring/SKILL.md', '.agents/skills/aero-tool-development/SKILL.md', '.agents/skills/aero-tool-packaging/SKILL.md']) {
+        assert(members.includes(`${packageName}/${name}`), name);
+      }
       assert(!members.includes(`${packageName}/src/pages/about.md`));
+      assert(!members.includes(`${packageName}/AGENTS.md`));
       for (const name of ['.github/', 'tools/test/', 'docs/adr/', 'docs/architecture/', 'docs/validation/', 'examples/vault/', 'tools/unlisted-tool.mjs']) {
         assert(!members.some((member) => member.startsWith(`${packageName}/${name}`)), name);
       }
