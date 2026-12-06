@@ -1,7 +1,6 @@
 // Preserve the upstream visual metrics when using semantic HTML and Shiki.
 .post-title { margin: 0; font-weight: 400; }
 main { min-width: 0; }
-.profile-img { object-fit: cover; height: 110px; }
 .play-btn, .ctrl-btn { color: var(--player-accent); }
 .music-widget button:disabled { cursor: default; }
 .music-widget button:disabled::after { opacity: 0; }
@@ -37,11 +36,11 @@ main { min-width: 0; }
 
 @media screen and (max-width: 768px) {
   // 260px content + 40px padding matches the original drawer's outer width.
-  aside { box-sizing: border-box; width: min(300px, 100vw); height: 100dvh; }
+  #sidebar { box-sizing: border-box; width: min(300px, 100vw); height: 100dvh; }
   body.sidebar-open { overflow: hidden; }
   .mobile-menu-btn { padding: 0; color: var(--black-main); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  aside, .sidebar-mask, .button::after { transition: none; }
+  #sidebar, .sidebar-mask, .button::after { transition: none; }
 }

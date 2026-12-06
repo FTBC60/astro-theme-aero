@@ -12,14 +12,14 @@ This guide is for authors building a blog with Aero. The four main configuration
 
 Local development requires **Node.js 22 (`>=22.22.0`)**. Run `npm ci` and `npm run dev` in the theme root to preview locally.
 
-For static assets stored under `public/`, reference them with a leading `/` **without `public`** (for example `/image/avatar.jpg`), or provide a full HTTPS URL.
+For static assets stored under `public/`, reference them with a leading `/` **without `public`** (for example `/image/avatar.svg`), or provide a full HTTPS URL.
 
 | Asset | Default file or directory | Setting |
 | --- | --- | --- |
-| Avatar | `public/image/avatar.jpg` | `avatar` in `site.config.ts` |
+| Avatar | `public/image/avatar.svg` | `avatar` in `site.config.ts` |
 | Favicon | `public/image/icon/vista_pc_1.jpg` | `favicon` in `site.config.ts` |
 | Wallpaper | `public/image/wallpaper-tile.jpg` | `wallpaper` in `theme.config.ts` |
-| Default music cover | `public/image/music-cover.svg` | `defaultCover` in `music.config.ts` |
+| Default music cover | `public/image/default-cover.svg` | `defaultCover` in `music.config.ts` |
 | Audio files | `public/audio/` | `src` in `public/audio/playlist.json` |
 
 ## Site information: `src/config/site.config.ts`
@@ -33,7 +33,7 @@ Edit the exported `siteConfig` object to replace the sample author metadata with
 | `author` | String, `Author` | Author name in the sidebar and footer. |
 | `lang` | `'zh-CN'` or `'en'`, default `'zh-CN'` | Theme UI language and HTML `lang` attribute. |
 | `signature` | Array of strings | Sidebar signature lines (one line per item). |
-| `avatar` | Path or HTTPS URL | Author avatar image. |
+| `avatar` | Path or HTTPS URL | Author avatar image; set to `''` to use the author initial badge. |
 | `avatarLink` | Path or HTTPS URL, `/about/` | Destination when clicking the avatar. |
 | `favicon` | Path or HTTPS URL | Browser tab icon. |
 | `postsPerPage` | Positive integer, `10` | Posts per page on home and tag views (must be `> 0`). |

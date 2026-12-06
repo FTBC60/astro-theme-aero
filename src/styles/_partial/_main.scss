@@ -139,13 +139,18 @@ body {
 
 .page-nav {
     margin-top: 30px;
-    justify-content: right;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    row-gap: 8px;
 }
 
 .page-number,
 .extend {
     position: relative;
     z-index: 1;
+    flex-shrink: 0;
     height: 30px;
     width: 30px;
     border-radius: 50%;
@@ -176,11 +181,11 @@ body {
     border-radius: inherit;
 }
 
-.current {
+.page-nav .current {
     top: 1px;
 }
 
-.current::before {
+.page-nav .current::before {
     box-shadow: 
         inset 0 5px 5px rgba(0, 0, 0, 0.4),
         0 0 0 0.5px var(--black-main);
@@ -190,6 +195,7 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     width: 30px;
     height: 30px;
     margin: 0 5px;

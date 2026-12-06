@@ -20,7 +20,7 @@ interface SiteConfig {
   lang: Locale;
   /** Sidebar signature lines (one line per item). */
   signature: string[];
-  /** Avatar image path under public/ or full HTTPS URL. */
+  /** Avatar image path under public/ or full HTTPS URL; set '' to use the author initial badge. */
   avatar: string;
   /** Destination opened when clicking the avatar. */
   avatarLink: string;
@@ -38,7 +38,7 @@ export const siteConfig: SiteConfig = {
   author: 'Author',
   lang: 'zh-CN',
   signature: ['A place for notes and stories.'],
-  avatar: '/image/avatar.jpg',
+  avatar: '/image/avatar.svg',
   avatarLink: '/about/',
   favicon: '/image/icon/vista_pc_1.jpg',
   postsPerPage: 10,

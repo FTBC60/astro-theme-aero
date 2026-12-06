@@ -7,12 +7,15 @@ import { allTags, publishedPosts, tagPath } from '../lib/posts';
 import { getUi } from '../i18n/ui';
 const ui = getUi(siteConfig.lang);
 const tags = allTags(await publishedPosts());
+const avatarSrc = siteConfig.avatar.trim();
+const avatarInitial = Array.from(siteConfig.author.trim())[0]?.toUpperCase() || '?';
 ---
 <aside id="sidebar" aria-label={ui.sidebar} tabindex="-1">
   <div class="widget avatar-widget">
-    <div class="avatar-bg">
+    <div class:list={['avatar-bg', { 'is-fallback': !avatarSrc }]}>
       <a href={withBase(siteConfig.avatarLink)} aria-label={siteConfig.avatarLink === '/' ? ui.backHome : ui.visitAuthor(siteConfig.author)}>
-        <img src={withBase(siteConfig.avatar)} alt={ui.authorAvatar(siteConfig.author)} class="profile-img" width="110" height="110" />
+        {avatarSrc && <img src={withBase(avatarSrc)} alt={ui.authorAvatar(siteConfig.author)} class="profile-img" width="110" height="110" />}
+        <span class="avatar-fallback" aria-hidden="true">{avatarInitial}</span>
       </a>
     </div>
   </div>

@@ -16,10 +16,10 @@
 
 | 内容 | 默认文件或目录 | 配置位置 |
 | --- | --- | --- |
-| 头像 | `public/image/avatar.jpg` | `site.config.ts` 的 `avatar` |
+| 头像 | `public/image/avatar.svg` | `site.config.ts` 的 `avatar` |
 | 网站图标 | `public/image/icon/vista_pc_1.jpg` | `site.config.ts` 的 `favicon` |
 | 壁纸 | `public/image/wallpaper-tile.jpg` | `theme.config.ts` 的 `wallpaper` |
-| 播放器默认封面 | `public/image/music-cover.svg` | `music.config.ts` 的 `defaultCover` |
+| 播放器默认封面 | `public/image/default-cover.svg` | `music.config.ts` 的 `defaultCover` |
 | 歌曲音频 | `public/audio/` | `public/audio/playlist.json` 中的 `src` |
 
 ## 站点信息：`src/config/site.config.ts`
@@ -33,7 +33,7 @@
 | `author` | 字符串，`Author` | 侧栏作者名与页脚署名。 |
 | `lang` | `'zh-CN'` 或 `'en'`，默认 `'zh-CN'` | 切换主题界面语言，并设置页面 HTML `lang` 属性。 |
 | `signature` | 字符串数组 | 侧栏个人签名，每个元素显示为一行。 |
-| `avatar` | 路径或 HTTPS 地址 | 作者头像图片。 |
+| `avatar` | 路径或 HTTPS 地址 | 作者头像图片；设为空字符串 `''` 时显示作者首字母徽章。 |
 | `avatarLink` | 路径或 HTTPS 地址，`/about/` | 点击头像跳转的地址。 |
 | `favicon` | 路径或 HTTPS 地址 | 浏览器标签页图标。 |
 | `postsPerPage` | 正整数，`10` | 首页与标签页每页显示的文章数（必须大于 `0`）。 |

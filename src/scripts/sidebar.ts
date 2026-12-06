@@ -13,7 +13,15 @@ function initializeSidebar() {
   const sidebar = document.querySelector<HTMLElement>('#sidebar');
   const mask = document.querySelector<HTMLElement>('#sidebar-mask');
   const main = document.querySelector<HTMLElement>('#main-content');
+  const avatarBg = document.querySelector<HTMLElement>('.avatar-bg');
+  const avatarImg = avatarBg?.querySelector<HTMLImageElement>('.profile-img');
   const mobile = window.matchMedia('(max-width: 768px)');
+
+  if (avatarBg && avatarImg) {
+    const showFallback = () => avatarBg.classList.add('is-fallback');
+    if (avatarImg.complete && avatarImg.naturalWidth === 0) showFallback();
+    else avatarImg.addEventListener('error', showFallback, { signal });
+  }
 
   if (button && sidebar && mask && main) {
     const targets = () => Array.from(sidebar.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled)'))

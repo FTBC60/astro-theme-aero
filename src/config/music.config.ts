@@ -23,6 +23,6 @@ export interface MusicConfig {
 
 export const musicConfig: MusicConfig = {
   enabled: true,
-  defaultCover: '/image/music-cover.svg',
+  defaultCover: '/image/default-cover.svg',
   defaultPlaybackMode: 'list-loop',
 };
