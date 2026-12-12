@@ -325,6 +325,51 @@ test('current play errors are reported and native AbortError remains recoverable
   assert(!h.notices.includes('playback-failed'));
 });
 
+for (const [type, src, expected] of [
+  ['audio/x-flac', 'track.flac', 'audio/flac'],
+  ['audio/x-flac; charset=binary', 'track.flac', 'audio/flac'],
+  ['audio/x-wav', 'track.wav', 'audio/wav'],
+  ['application/octet-stream', 'track.flac?v=1', 'audio/flac'],
+  ['', 'track.MP3#part.wav', 'audio/mpeg'],
+  ['', 'track.m4a', 'audio/mp4'],
+  ['', 'track.wav', 'audio/wav'],
+  ['', 'track.ogg', 'audio/ogg'],
+  ['', 'track.opus', 'audio/opus'],
+  ['', 'track.aac', 'audio/aac'],
+  ['audio/flac', 'track.flac', 'audio/flac'],
+  ['audio/mpeg', 'track.flac', 'audio/mpeg'],
+  ['application/octet-stream', 'track.bin?name=song.flac', 'application/octet-stream'],
+]) {
+  test(`playback Blob for ${src} with ${type || 'no MIME type'} uses ${expected}`, async (t) => {
+    const h = harness(t);
+    const createUrl = t.mock.method(URL, 'createObjectURL');
+    const original = new Blob([Uint8Array.of(0x66, 0x4c, 0x61, 0x43, 0, 255)], { type });
+    h.replies.push(response([{ ...first, src }]));
+    h.audioReplies.push({ ok: true, status: 200, blob: async () => original });
+    await h.session.refresh();
+    await h.session.play();
+    const [played] = createUrl.mock.calls[0].arguments;
+    assert.equal(played.type, expected);
+    assert.deepEqual(await played.arrayBuffer(), await original.arrayBuffer());
+    if (type === expected) assert.equal(played, original);
+  });
+}
+
+test('prefetched FLAC uses the normalized Blob when selected', async (t) => {
+  const h = harness(t, 'sequential');
+  const createUrl = t.mock.method(URL, 'createObjectURL');
+  h.replies.push(response([first, { ...second, src: 'next.flac' }]));
+  h.audioReplies.push(new Response('first'), new Response('next', { headers: { 'Content-Type': 'audio/x-flac' } }));
+  await h.session.refresh();
+  await h.session.play();
+  await flush();
+  assert.equal(h.audioRequests.length, 2);
+  h.session.select(1);
+  await flush();
+  assert.equal(h.audioRequests.length, 2);
+  assert.equal(createUrl.mock.calls[1].arguments[0].type, 'audio/flac');
+});
+
 test('native media errors allow a Blob retry through the same session', async (t) => {
   const h = harness(t);
   await h.session.refresh();

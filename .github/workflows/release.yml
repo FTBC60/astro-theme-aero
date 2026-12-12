@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build (for example v1.6.3)
+        description: Existing version tag to build (for example v1.6.4)
         required: true
         type: string
 
@@ -91,19 +91,15 @@ jobs:
           解压主题包后进入 `astro-theme-aero/`，运行 `npm ci` 和 `npm run dev`，按中英文文档配置博客。
           Extract the theme package, enter `astro-theme-aero/`, run `npm ci` and `npm run dev`, and follow the included guides.
 
-          ### v1.6.3 — Scoped layout selectors, default SVG assets, and avatar fallback
+          ### v1.6.4 — Safari FLAC playback and Firefox 115 ESR footer fixes
 
-          - 将桌面端、响应式与兼容性样式中的裸标签/类名选择器收窄至 `.header > header`、`.header > nav`、`.container > footer`、`#sidebar`、`.header .icon` 与 `.page-nav .current`，并为 `.page-nav` 启用自包含 Flex 换行与 `flex-shrink: 0`，修复窄桌面视口下分页按钮被挤压变形的问题。
-          - Scope bare layout and helper selectors (`.header > header`, `.header > nav`, `.container > footer`, `#sidebar`, `.header .icon`, `.page-nav .current`) across desktop, responsive, and compatibility stylesheets, and make `.page-nav` self-contained with flex wrapping and `flex-shrink: 0` so pagination buttons stay circular at narrow desktop widths.
-          - 将默认头像与默认音乐封面切换为 `public/image/avatar.svg` 和 `public/image/default-cover.svg`（同步更新 `site.config.ts`、`music.config.ts` 与中英文 `CONFIGURATION.md`）。
-          - Switch default avatar and music cover assets to `public/image/avatar.svg` and `public/image/default-cover.svg`, updating `site.config.ts`, `music.config.ts`, and bilingual `CONFIGURATION.md` guides.
-          - 新增作者首字母 Aero 玻璃徽章回退机制（`Sidebar.astro`、`sidebar.ts` 与 `_profile.scss`）：当 `avatar` 留空或图片加载失败（404 / `naturalWidth === 0`）时自动显示作者名称首字母徽章。
-          - Add an author-initial Aero glass badge fallback in `Sidebar.astro`, `sidebar.ts`, and `_profile.scss` when `avatar` is empty or fails to load (`error` / `naturalWidth === 0`).
+          - 修复 Safari 无法播放 `audio/x-flac` 等别名音频 Blob 的问题（`src/scripts/playback-session.ts`）：在播放与预取阶段将 `audio/x-flac` / `audio/x-wav` 规范化为 `audio/flac` / `audio/wav`，并在响应缺少 MIME 类型或为 `application/octet-stream` 时按文件扩展名推断类型；补充 14 项回归测试（已在 iPhone Safari 实机验证 FLAC 播放）。
+          - Normalize audio Blob MIME types (`audio/x-flac` to `audio/flac`, `audio/x-wav` to `audio/wav`) for both playback and prefetch in `src/scripts/playback-session.ts`, falling back to file-extension inference when the response type is missing or `application/octet-stream`, with 14 new regression tests (verified on iPhone Safari).
+          - 修复 Firefox 115 ESR 下页脚版权文字溢出底栏的问题（`src/styles/_partial/_footer.scss`）：将页脚固定高度 `height: 80px` 调整为 `min-height: 80px`，并将 `.copyright` 改为纵向居中 Flex 布局（`gap: 6px`，`p { margin: 0; }`），使页脚内容始终居中且不超出底栏。
+          - Prevent footer copyright overflow in Firefox 115 ESR (`src/styles/_partial/_footer.scss`) by changing `height: 80px` to `min-height: 80px` and centering `.copyright` in a flex column with a `6px` gap and zeroed paragraph margins.
 
           **升级说明 / Upgrade notes**
 
-          - 默认资源路径已更新为 `/image/avatar.svg` 与 `/image/default-cover.svg`；若之前引用过旧默认文件名且尚未自定义头像/封面，请同步核对 `src/config/site.config.ts` 与 `src/config/music.config.ts`（或将 `avatar` 设为 `''` 使用首字母徽章）。
-          - Default asset paths changed to `/image/avatar.svg` and `/image/default-cover.svg`; if your config referenced the old defaults without custom files, update `src/config/site.config.ts` and `src/config/music.config.ts` accordingly (or set `avatar: ''` to use the initial badge).
           - 升级后运行 `npm ci`；NAS 用户从实际使用的同一份主题源码重建 Publisher 镜像，以保持工具链与依赖清单一致。
           - After upgrading, run `npm ci`. NAS users should rebuild the Publisher image from the exact theme source in use so package manifests remain aligned.
 

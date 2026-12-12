@@ -59,6 +59,32 @@ interface SessionOptions {
   scheduleTimeout?: (callback: () => void, milliseconds: number) => () => void;
 }
 
+const audioTypeAliases = new Map([
+  ['audio/x-flac', 'audio/flac'],
+  ['audio/x-wav', 'audio/wav'],
+]);
+const audioTypesByExtension = new Map([
+  ['flac', 'audio/flac'],
+  ['mp3', 'audio/mpeg'],
+  ['m4a', 'audio/mp4'],
+  ['wav', 'audio/wav'],
+  ['ogg', 'audio/ogg'],
+  ['opus', 'audio/opus'],
+  ['aac', 'audio/aac'],
+]);
+
+function normalizeAudioBlob(blob: Blob, src: string): Blob {
+  const baseType = blob.type.split(';', 1)[0].trim().toLowerCase();
+  const mapped = audioTypeAliases.get(baseType);
+  if (mapped) return blob.slice(0, blob.size, mapped);
+  if (!baseType || baseType === 'application/octet-stream') {
+    const extension = src.split(/[?#]/, 1)[0].match(/\.([^./]+)$/);
+    const inferred = extension && audioTypesByExtension.get(extension[1].toLowerCase());
+    if (inferred) return blob.slice(0, blob.size, inferred);
+  }
+  return blob;
+}
+
 /** One session owns the current Blob and one download/candidate. */
 export function createPlaybackSession({ audio, playlistUrl, defaultCover, base, defaultMode, onChange,
   fetchPlaylist = fetch, fetchAudio = fetch,
@@ -118,8 +144,8 @@ export function createPlaybackSession({ audio, playlistUrl, defaultCover, base, 
         const blob = await response.blob();
         job.controller.signal.throwIfAborted();
         if (!blob.size) { job.error = { kind: 'empty' }; return; }
-        job.blob = blob;
-        return blob;
+        job.blob = normalizeAudioBlob(blob, src);
+        return job.blob;
       } catch {
         if (!job.controller.signal.aborted) job.error = { kind: 'network' };
       }

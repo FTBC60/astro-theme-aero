@@ -2,13 +2,17 @@
     border-radius: 15px 15px 0 0;
     margin-top: 20px;
     margin-bottom: 0;
-    height: 80px;
+    min-height: 80px;
     display: flex;
 }
 
 .copyright {
     width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     align-items: center;
+    gap: 6px;
     text-align: center;
     text-shadow: 0 0 10px var(--white-main),
         0 0 10px var(--white-main), 
@@ -16,4 +20,8 @@
         0 0 10px var(--white-main), 
         0 0 10px var(--white-main), 
         0 0 10px var(--white-main);
+
+    p {
+        margin: 0;
+    }
 }
