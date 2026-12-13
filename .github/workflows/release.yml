@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build (for example v1.6.4)
+        description: Existing version tag to build (for example v1.6.5)
         required: true
         type: string
 
@@ -91,15 +91,19 @@ jobs:
           解压主题包后进入 `astro-theme-aero/`，运行 `npm ci` 和 `npm run dev`，按中英文文档配置博客。
           Extract the theme package, enter `astro-theme-aero/`, run `npm ci` and `npm run dev`, and follow the included guides.
 
-          ### v1.6.4 — Safari FLAC playback and Firefox 115 ESR footer fixes
+          ### v1.6.5 — Progressive enhancement fallback for IE6–IE11 and text browsers
 
-          - 修复 Safari 无法播放 `audio/x-flac` 等别名音频 Blob 的问题（`src/scripts/playback-session.ts`）：在播放与预取阶段将 `audio/x-flac` / `audio/x-wav` 规范化为 `audio/flac` / `audio/wav`，并在响应缺少 MIME 类型或为 `application/octet-stream` 时按文件扩展名推断类型；补充 14 项回归测试（已在 iPhone Safari 实机验证 FLAC 播放）。
-          - Normalize audio Blob MIME types (`audio/x-flac` to `audio/flac`, `audio/x-wav` to `audio/wav`) for both playback and prefetch in `src/scripts/playback-session.ts`, falling back to file-extension inference when the response type is missing or `application/octet-stream`, with 14 new regression tests (verified on iPhone Safari).
-          - 修复 Firefox 115 ESR 下页脚版权文字溢出底栏的问题（`src/styles/_partial/_footer.scss`）：将页脚固定高度 `height: 80px` 调整为 `min-height: 80px`，并将 `.copyright` 改为纵向居中 Flex 布局（`gap: 6px`，`p { margin: 0; }`），使页脚内容始终居中且不超出底栏。
-          - Prevent footer copyright overflow in Firefox 115 ESR (`src/styles/_partial/_footer.scss`) by changing `height: 80px` to `min-height: 80px` and centering `.copyright` in a flex column with a `6px` gap and zeroed paragraph margins.
+          - 为同一份静态 HTML 产物增加对 IE6–IE11 与终端纯文字浏览器（Lynx / w3m / Links）的渐进式降级支持，同时保持 Chrome 109、Firefox 115 ESR 及现代浏览器桌面/移动端 Aero 外观不变（设计边界见 ADR-0025）。
+          - Add a single-HTML progressive enhancement fallback for IE6–IE11 and terminal text browsers (Lynx, w3m, Links) while keeping Chrome 109, Firefox 115 ESR, and modern desktop/mobile Aero layouts unchanged (see ADR-0025).
+          - 新增 `skipToContent` 中英文文案与无障碍 Skip Link（`src/i18n/ui.ts`、`src/layouts/BaseLayout.astro`、`src/styles/_compatibility.scss`），并在 `.main-layout` 中将 `<main id="main-content" tabindex="-1">` 置于 `<Sidebar />` 之前，使纯文字与无 CSS 阅读优先进入正文。
+          - Add `skipToContent` i18n messages, an accessible skip link, and place `<main id="main-content" tabindex="-1">` before `<Sidebar />` in `BaseLayout.astro` so text and unstyled browsers reach main content first.
+          - 新增 `src/styles/_legacy.scss`（在 `style.scss` 中置于 `_partial/responsive` 之前），为不支持 CSS 变量的浏览器提供单栏块级降级、IE11 标签间距与零圆角导航/页脚重置，并在 `@supports (--a: 0)` 内完整还原桌面端 Aero 网格布局；同时在 `<head>` 保留 IE6–IE8 内联 HTML5 Shiv 及屏蔽 IE6–IE9 解析 ES6+ `themeInit` 脚本的条件注释。
+          - Add `src/styles/_legacy.scss` (imported before `_partial/responsive`) with a single-column block fallback, IE11 tag spacing, and an `@supports (--a: 0)` layer restoring the Aero grid layout, plus inline `<head>` conditional comments for an IE6–IE8 HTML5 shiv and shielding IE6–IE9 from the ES6+ `themeInit` script.
 
           **升级说明 / Upgrade notes**
 
+          - IE11 实机反馈微调已包含在本版中；IE6–IE9 与终端纯文字浏览器已在构建产物层面完成结构与层叠核对，尚待对应实机验证。
+          - IE11 real-device adjustments are included; IE6–IE9 and terminal text browsers are verified against the built HTML/CSS output and remain pending hardware testing.
           - 升级后运行 `npm ci`；NAS 用户从实际使用的同一份主题源码重建 Publisher 镜像，以保持工具链与依赖清单一致。
           - After upgrading, run `npm ci`. NAS users should rebuild the Publisher image from the exact theme source in use so package manifests remain aligned.
 

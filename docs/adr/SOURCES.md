@@ -191,6 +191,15 @@ L14 用户确认已启用减少动态效果模拟；L167 报告累计 30 次浏�
 
 开发记录显示 Windows 下测试、类型检查与构建已通过。Linux 容器并发锁、Docker 构建与实际 NAS 发布仍需在相应环境验证。以公开仓库本次版本检查与自动化测试结果为后续验收依据。
 
+<a id="s26"></a>
+## S26：IE6–IE11 与纯文字终端浏览器渐进增强兼容
+
+2026-12-12 的本轮用户需求、实施及 IE11 实机反馈微调记录。用户明确提出在保持 Chrome 109、Firefox 115 ESR 及现代浏览器桌面端与移动端（`<= 768px`）Aero 视觉完全一致，且不新增 `/classic/` 路由、不引入 IE11 JS polyfill、不修改 UTF-8 编码与 `_markdown.scss` 排版的前提下，采用“同一套 HTML + 基础单栏 CSS + `@supports (--a: 0)` 现代布局还原 + Skip Link + 调换 `<main>`/`<Sidebar />` DOM 顺序”方案完成降级兼容。
+
+第一轮实施后，作者依据 IE11 实机测试反馈补充了两项视觉细节修正（`.header > nav` 与 `.container > footer` 降级清除 `border-radius: 0` 并在 `@supports (--a: 0)` 中分别还原；降级层补充 `.tag-list a` 右下外边距并在 `@supports (--a: 0)` 中归零以替代缺失的 Flexbox `gap`）。随后作者补充轻量 IE6–IE9 兼容方案：在 `BaseLayout.astro` 的 `<head>` 中通过 `<Fragment set:html={...} />` 输出 IE8 及以下内联 HTML5 Shiv 条件注释，并用 `<!--[if !IE]><!-->` / `<!--<![endif]-->` 包裹内联 `themeInit` 脚本以规避 IE6–IE9 语法报错同时保持现代浏览器同步执行；在 `_legacy.scss` 顶部补充语义标签 `display: block;`。
+
+相关源码改动见 `static` 分支 `e6b87e2`（`src/i18n/ui.ts`、`src/layouts/BaseLayout.astro`、`src/styles/_legacy.scss`、`src/styles/style.scss`、`src/styles/_compatibility.scss`）与 [ADR-0025](0025-legacy-ie-and-text-browser-compatibility.md)。最终修改后在本机 Windows 环境完成 `npm run check`（85 文件 0 错误/0 警告/0 提示）、`npm run build`（8 页）及生成 HTML/CSS 产物核对（确认 DOM 顺序、两处 IE 条件注释保留及 CSS `@supports`/`@media` 层叠顺序）；第一轮曾执行 `npm run test:release`（141 项中 138 项通过、0 项失败、3 项构建/dev 集成用例因 180s/60s 超时取消），最终微调后未重跑 `npm run test:release`，也未在本机运行 IE6–IE9 或 Lynx/w3m/Links 实机验证。
+
 ## 尚未恢复的材料
 
 - ChatGPT Work 中首次迁移的完整讨论，以及部分早期阶段原始选型过程；本机旧副本从接力开始，Git 最早也是源码导入。

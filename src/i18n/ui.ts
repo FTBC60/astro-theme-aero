@@ -3,6 +3,7 @@ import type { PlaybackMode } from '../config/music.config';
 export type Locale = 'zh-CN' | 'en';
 
 interface UiMessages {
+  skipToContent: string;
   navigation: string;
   home: string;
   archives: string;
@@ -81,6 +82,7 @@ interface UiMessages {
 
 export const translations: Record<Locale, UiMessages> = {
   'zh-CN': {
+    skipToContent: '跳到正文',
     downloadHtml: '下载 HTML',
     downloadZip: '下载 ZIP',
     navigation: '主导航',
@@ -162,6 +164,7 @@ export const translations: Record<Locale, UiMessages> = {
     trackLoadFailed: (title) => `无法加载：${title}，请重试或切换其他曲目`,
   },
   en: {
+    skipToContent: 'Skip to main content',
     downloadHtml: 'Download HTML',
     downloadZip: 'Download ZIP',
     navigation: 'Main navigation',

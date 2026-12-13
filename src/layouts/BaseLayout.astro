@@ -39,7 +39,8 @@ const themeInit = `
 >
   <head>
     <meta charset="UTF-8" />
-    <script is:inline set:html={themeInit}></script>
+    <Fragment set:html={'<!--[if lt IE 9]><script>for(var e="header,nav,main,article,section,aside,footer".split(","),i=0;i<e.length;i++)document.createElement(e[i]);</script><![endif]-->'} />
+    <Fragment set:html={'<!--[if !IE]><!-->'} /><script is:inline set:html={themeInit}></script><Fragment set:html={'<!--<![endif]-->'} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="icon" href={withBase(siteConfig.favicon)} />
@@ -47,14 +48,15 @@ const themeInit = `
     <ClientRouter fallback="animate" />
   </head>
   <body>
+    <a class="sr-only skip-link" href="#main-content">{ui.skipToContent}</a>
     <div class="container">
       <Header />
       <button class="button mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label={ui.openSidebar} aria-controls="sidebar" aria-expanded="false">
         <span class="menu-icon ri-menu-fill" aria-hidden="true"></span>
       </button>
       <div class="main-layout">
+        <main id="main-content" tabindex="-1"><slot /></main>
         <Sidebar />
-        <main id="main-content"><slot /></main>
         <div class="sidebar-mask" id="sidebar-mask" aria-hidden="true"></div>
       </div>
       <Footer />

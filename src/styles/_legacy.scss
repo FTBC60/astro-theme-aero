@@ -1,0 +1,201 @@
+// Progressive enhancement fallback for IE and browsers without CSS custom properties.
+header,
+nav,
+main,
+article,
+section,
+aside,
+footer {
+  display: block;
+}
+
+.container {
+  display: block;
+  max-width: 960px;
+  min-height: auto;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.main-layout {
+  display: block;
+  flex: none;
+}
+
+.header {
+  position: static;
+}
+
+.header > header {
+  height: auto;
+  padding: 16px 0 8px;
+}
+
+.blog-title {
+  text-align: center;
+  margin: 0;
+}
+
+.header > nav {
+  position: static;
+  margin: 0 auto 16px;
+  top: auto;
+  left: auto;
+  height: auto;
+  padding: 8px 0;
+  border-bottom: 1px solid #ccc;
+  border-radius: 0;
+}
+
+.link-home {
+  border-left: none;
+}
+
+.avatar-widget,
+.sidebar-sticky-group {
+  display: none;
+}
+
+.profile-widget {
+  margin-top: 24px;
+  padding: 12px 0;
+  border-top: 1px solid #ddd;
+  text-align: center;
+}
+
+.profile {
+  padding: 0;
+  height: auto;
+  display: block;
+  font-weight: 600;
+}
+
+.about {
+  margin-top: 6px;
+  padding: 0;
+}
+
+.rm-link {
+  margin-bottom: 0;
+}
+
+.tag-list a {
+  margin-right: 12px;
+  margin-bottom: 6px;
+}
+
+.container > footer {
+  display: block;
+  min-height: auto;
+  margin-top: 32px;
+  padding: 16px 0;
+  border-top: 1px solid #ccc;
+  border-radius: 0;
+}
+
+.copyright {
+  display: block;
+  text-align: center;
+}
+
+// Restore Aero desktop layout for browsers supporting CSS custom properties.
+@supports (--a: 0) {
+  .container {
+    display: flex;
+    min-height: 100vh;
+    max-width: var(--container-width);
+    margin: auto;
+  }
+
+  .main-layout {
+    display: grid;
+    flex: 1;
+  }
+
+  #sidebar {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  #main-content {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .header {
+    position: sticky;
+  }
+
+  .header > header {
+    height: 80px;
+    padding: 0 60px 0 0;
+  }
+
+  .blog-title {
+    text-align: right;
+    margin: 1em 0;
+  }
+
+  .header > nav {
+    position: relative;
+    margin: 0 0 0 360px;
+    top: -15px;
+    left: 12px;
+    height: 30px;
+    padding: 0 20px;
+    border-bottom: none;
+    border-radius: 15px;
+  }
+
+  .link-home {
+    border-left: 1px solid #333;
+  }
+
+  .avatar-widget {
+    display: block;
+  }
+
+  .sidebar-sticky-group {
+    display: flow-root;
+  }
+
+  .profile-widget {
+    margin-top: -90px;
+    padding: 0;
+    border-top: none;
+  }
+
+  .profile {
+    padding: 10px 0 0 100px;
+    height: 80px;
+    display: flex;
+    font-weight: normal;
+  }
+
+  .about {
+    margin-top: 10px;
+    padding: 10px;
+  }
+
+  .rm-link {
+    margin-bottom: -15px;
+  }
+
+  .tag-list a {
+    margin-right: 0;
+    margin-bottom: 0;
+  }
+
+  .container > footer {
+    display: flex;
+    min-height: 80px;
+    margin-top: 20px;
+    padding: 0;
+    border-top: none;
+    border-radius: 15px 15px 0 0;
+  }
+
+  .copyright {
+    display: flex;
+  }
+}
