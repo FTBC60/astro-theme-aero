@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build (for example v1.6.8)
+        description: Existing version tag to build (for example v1.6.9)
         required: true
         type: string
 
@@ -91,17 +91,15 @@ jobs:
           解压主题包后进入 `astro-theme-aero/`，运行 `npm ci` 和 `npm run dev`，按中英文文档配置博客。
           Extract the theme package, enter `astro-theme-aero/`, run `npm ci` and `npm run dev`, and follow the included guides.
 
-          ### v1.6.8 — Progressive JS widget mounting and text browser compatibility
+          ### v1.6.9 — README legacy browser previews and `:root` inline token style
 
-          - 将侧栏与移动端交互挂件（`#mobile-menu-btn`、`[data-avatar-mount]`、`MusicWidget`、`ThemeSwitcher`）从静态 HTML 移出，在 `sidebar.ts`、`music.ts` 与 `theme.ts` 中通过 `window.CSS?.supports?.('--a', '0')` 叠加 Astro 模块脚本按需挂载（不使用 `<template>`），在 `astro:before-swap`（针对 `event.newDocument`）与 `astro:page-load` 保持幂等挂载及 `transition:persist` 音乐续播完整；并在 `_profile.scss`（`90px`）与 `_music.scss`（`158px`）增加 `min-height` 占位防止首屏 CLS 抖动（IE11 下仍通过 `_legacy.scss` 隐藏）。
-          - Strip static interactive widget markup (`#mobile-menu-btn`, `[data-avatar-mount]`, `MusicWidget`, `ThemeSwitcher`) and mount them progressively in `sidebar.ts`, `music.ts`, and `theme.ts` behind `window.CSS?.supports?.('--a', '0')` without `<template>`, keeping `astro:before-swap` / `astro:page-load` idempotent and `transition:persist` audio continuous, while reserving `.avatar-widget` (`90px`) and `.music-widget` (`158px`) `min-height` placeholders to prevent CLS (still hidden in IE11 via `_legacy.scss`).
-          - 优化终端纯文字浏览器（`w3m` / `lynx` / `links`）阅读体验：在 `BaseLayout.astro` 的 `<main id="main-content">` 内增加 `<a name="main-content"></a>` 兼容 `w3m` 页内跳转；将 `Header.astro` 导航 `<img class="icon">` 替换为 CSS 背景图标 `<span class="icon">`；在 `Sidebar.astro`、`ArchiveTags.astro` 与 `Pagination.astro` 的标签及分页链接之间补充显式空格，并为上一页/下一页链接补充 `sr-only` 文本标签（详见 ADR-0025）。
-          - Improve terminal text browser (`w3m`, `lynx`, `links`) reading order and markup: add `<a name="main-content"></a>` for `w3m` skip-link jumps, replace nav `<img class="icon">` with CSS background `<span class="icon">` in `Header.astro` and `_header.scss`, add explicit spaces between tag/pagination links in `Sidebar.astro`, `ArchiveTags.astro`, and `Pagination.astro`, and add `sr-only` labels to previous/next pagination links (see ADR-0025).
+          - 优化根目录 `README.md`：新增 Internet Explorer 预览截图（`docs/assets/astro_theme_aero_ie_frontpage.webp`、`docs/assets/astro_theme_aero_ie_about.webp`）与 Lynx / w3m 终端文本浏览器输出折叠示例，并补充中英文渐进增强与兼容说明。
+          - Update `README.md` with Internet Explorer preview screenshots (`docs/assets/astro_theme_aero_ie_frontpage.webp`, `docs/assets/astro_theme_aero_ie_about.webp`), collapsible Lynx/w3m terminal dump examples, and updated bilingual legacy-browser feature descriptions.
+          - 调整 `src/layouts/BaseLayout.astro`：将默认配色与壁纸 CSS 变量由 `<html>` 元素的 `style` 属性迁移至 `<head>` 内的 `<style is:inline>` `:root` 规则中输出。
+          - Move default theme token and wallpaper CSS variables in `src/layouts/BaseLayout.astro` from the `<html>` `style` attribute into an inline `<style>` `:root` rule inside `<head>`.
 
           **升级说明 / Upgrade notes**
 
-          - 文章页已在真实 `w3m -dump` 与 `lynx -dump` 输出验证，确认正文前置顺序及无多余按钮/圆点/挂件碎片；多页分页条、`links` 与新一轮跨浏览器（IE6–IE11 / Chrome 109 / Firefox 115 ESR）实机复验待后续补充。
-          - Verified with live `w3m -dump` and `lynx -dump` outputs on post pages; multi-page pagination, `links`, and another pass of IE6–IE11 / Chrome 109 / Firefox 115 ESR real-device checks remain pending.
           - 升级后运行 `npm ci`；NAS 用户从实际使用的同一份主题源码重建 Publisher 镜像，以保持工具链与依赖清单一致。
           - After upgrading, run `npm ci`. NAS users should rebuild the Publisher image from the exact theme source in use so package manifests remain aligned.
 

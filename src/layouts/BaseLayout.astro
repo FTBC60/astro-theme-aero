@@ -35,10 +35,13 @@ const themeInit = `
   data-aero-color={defaultColor}
   data-aero-default-color={defaultColor}
   data-aero-storage-key={themeStorageKey}
-  style={`${defaultTokens}; --bg-image: url(${JSON.stringify(withBase(themeConfig.wallpaper))}); --bg-position: ${themeConfig.wallpaperPosition}`}
 >
   <head>
     <meta charset="UTF-8" />
+    <style
+      is:inline
+      set:html={`:root{${defaultTokens};--bg-image:url(${JSON.stringify(withBase(themeConfig.wallpaper))});--bg-position:${themeConfig.wallpaperPosition};}`}
+    ></style>
     <Fragment set:html={'<!--[if lt IE 9]><script>for(var e="header,nav,main,article,section,aside,footer".split(","),i=0;i<e.length;i++)document.createElement(e[i]);</script><![endif]-->'} />
     <Fragment set:html={'<!--[if !IE]><!-->'} /><script is:inline set:html={themeInit}></script><Fragment set:html={'<!--<![endif]-->'} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
