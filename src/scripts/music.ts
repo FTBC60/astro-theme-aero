@@ -2,6 +2,7 @@ import { musicConfig, type PlaybackMode } from '../config/music.config';
 import { siteConfig } from '../config/site.config';
 import { getUi } from '../i18n/ui';
 import { withBase } from './paths';
+import { createMediaSessionController } from './media-session';
 import { createPlaybackSession, playbackAudioEvents, type PlaybackSnapshot, type PlaybackNotice } from './playback-session';
 import { createPlaylistPanel } from './playlist-panel';
 
@@ -38,9 +39,6 @@ function mountPlayer(player: HTMLElement) {
   const loader = player.querySelector<HTMLElement>('.music-loader')!;
   const status = player.querySelector<HTMLElement>('[data-status]')!;
   const defaultCover = withBase(musicConfig.defaultCover);
-  const mediaSession = 'mediaSession' in navigator ? navigator.mediaSession : undefined;
-  let mediaCapabilities = '';
-  let mediaMetadataKey: string | undefined;
   let requestedCover = '';
   let dragging = false;
   let renderedSource: string | undefined;
@@ -134,7 +132,7 @@ function mountPlayer(player: HTMLElement) {
       : state.loadStatus === 'error' ? state.hasLoaded ? ui.playlistRefreshFailed : ui.playlistLoadFailed
       : state.tracks.length ? '' : ui.emptyPlaylist;
     refreshLabel.textContent = failure || state.loadStatus === 'error' ? ui.retryPlaylist : ui.refreshPlaylist;
-    syncMediaSession(state);
+    mediaSession.sync(state);
     if (notice) {
       const message = {
         'track-selected': track ? ui.trackSelected(track.title) : '',
@@ -169,52 +167,15 @@ function mountPlayer(player: HTMLElement) {
       },
     },
   });
-  const mediaActions: [MediaSessionAction, MediaSessionActionHandler][] = [
-    ['play', () => void session.play()],
-    ['pause', () => session.pause()],
-    ['previoustrack', () => session.skip(-1)],
-    ['nexttrack', () => session.skip(1)],
-    ['seekto', (details) => { if (details.seekTime !== undefined) session.seekTo(details.seekTime); }],
-    ['seekbackward', (details) => session.seekTo(audio.currentTime - (details.seekOffset ?? 10))],
-    ['seekforward', (details) => session.seekTo(audio.currentTime + (details.seekOffset ?? 10))],
-  ];
-  const syncMediaSession = (state: PlaybackSnapshot) => {
-    if (!mediaSession) return;
-    const hasTracks = state.tracks.length > 0;
-    const canSkip = state.tracks.length > 1;
-    const capabilities = `${hasTracks},${canSkip},${state.canSeek}`;
-    if (capabilities !== mediaCapabilities) {
-      mediaCapabilities = capabilities;
-      for (const [action, handler] of mediaActions) {
-        const enabled = action.startsWith('seek') ? state.canSeek
-          : action === 'previoustrack' || action === 'nexttrack' ? canSkip : hasTracks;
-        try { mediaSession.setActionHandler(action, enabled ? handler : null); }
-        catch { /* Browsers expose different subsets of media actions. */ }
-      }
-    }
-    const track = state.loadedTrack;
-    const metadataKey = track ? JSON.stringify([track.src, track.title, track.artist, track.cover]) : '';
-    if (metadataKey !== mediaMetadataKey) {
-      mediaMetadataKey = metadataKey;
-      try {
-        mediaSession.metadata = track && typeof MediaMetadata !== 'undefined'
-          ? new MediaMetadata({ title: track.title, artist: track.artist ?? '', artwork: [{ src: track.cover }] }) : null;
-      } catch { /* Metadata support is independent of playback controls. */ }
-    }
-    try {
-      const playbackState = track ? audio.paused || audio.ended ? 'paused' : 'playing' : 'none';
-      if (mediaSession.playbackState !== playbackState) mediaSession.playbackState = playbackState;
-    } catch { /* Keep playback available when a media property is unsupported. */ }
-    if (typeof mediaSession.setPositionState === 'function') {
-      try {
-        if (track && Number.isFinite(audio.duration) && audio.duration > 0 &&
-            Number.isFinite(audio.currentTime) && Number.isFinite(audio.playbackRate) && audio.playbackRate !== 0) {
-          mediaSession.setPositionState({ duration: audio.duration, playbackRate: audio.playbackRate,
-            position: Math.min(audio.duration, Math.max(0, audio.currentTime)) });
-        } else mediaSession.setPositionState();
-      } catch { /* Position reporting is optional and must not interrupt playback. */ }
-    }
-  };
+  const mediaSession = createMediaSessionController({
+    audio,
+    actions: {
+      play: () => session.play(),
+      pause: () => session.pause(),
+      skip: (direction) => session.skip(direction),
+      seekTo: (seconds) => session.seekTo(seconds),
+    },
+  });
   const disposePlaylist = createPlaylistPanel(player, {
     openLabel: ui.openPlaylist, closeLabel: ui.closePlaylist, onSelect: (index) => session.select(index),
   });
@@ -233,32 +194,27 @@ function mountPlayer(player: HTMLElement) {
   modeToggle.addEventListener('click', () => session.cycleMode(), { signal });
   render(session.getSnapshot());
   void session.refresh();
-  return () => {
-    disposePlaylist();
-    events.abort();
-    titleResizeObserver.disconnect();
-    session.dispose();
-    if (mediaSession) {
-      for (const [action] of mediaActions) {
-        try { mediaSession.setActionHandler(action, null); }
-        catch { /* Unsupported actions also need no cleanup. */ }
-      }
-      try { mediaSession.metadata = null; }
-      catch { /* Metadata support is optional. */ }
-      try { mediaSession.playbackState = 'none'; }
-      catch { /* Playback-state reporting is optional. */ }
-      try { mediaSession.setPositionState?.(); }
-      catch { /* Position reporting is optional. */ }
-    }
+  return {
+    resyncMediaSession: () => mediaSession.resync(session.getSnapshot()),
+    dispose: () => {
+      disposePlaylist();
+      events.abort();
+      titleResizeObserver.disconnect();
+      session.dispose();
+      mediaSession.dispose();
+    },
   };
 }
 
-let active: { player: HTMLElement; dispose: () => void } | undefined;
+let active: { player: HTMLElement; dispose: () => void; resyncMediaSession: () => void } | undefined;
 function initializePlayer() {
   const player = document.querySelector<HTMLElement>('[data-music-player]');
-  if (active?.player === player) return;
+  if (player && active?.player === player) {
+    active.resyncMediaSession();
+    return;
+  }
   active?.dispose();
-  active = player ? { player, dispose: mountPlayer(player) } : undefined;
+  active = player ? { player, ...mountPlayer(player) } : undefined;
 }
 initializePlayer();
 document.addEventListener('astro:page-load', initializePlayer);

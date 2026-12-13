@@ -1,6 +1,6 @@
 {
   "name": "astro-theme-aero",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,7 @@
     "prototype:music": "node tools/test/prototypes/music-player/server.mjs",
     "check": "astro check",
     "test:content": "node --test tools/test/content.test.mjs tools/test/publication.test.mjs",
-    "test:playlist": "node --test tools/test/playlist-panel.test.mjs tools/test/playlist-touch.test.mjs tools/test/playback-session.test.mjs",
+    "test:playlist": "node --test tools/test/playlist-panel.test.mjs tools/test/playlist-touch.test.mjs tools/test/playback-session.test.mjs tools/test/media-session.test.mjs",
     "test:resources": "node --test tools/test/public-resources.test.mjs tools/test/release.test.mjs",
     "deploy": "node tools/deploy.mjs",
     "deploy:dry-run": "node tools/deploy.mjs --dry-run",
