@@ -10,6 +10,6 @@ const ui = getUi(siteConfig.lang);
 {tags.length > 0 && <section class="card tags-widget archive-tags" aria-labelledby="archive-tags-title">
   <h2 id="archive-tags-title">{ui.tags}</h2>
   <div class="tag-list">
-    {tags.map(({ name }) => <a href={withBase(tagPath(name))}>#{name}</a>)}
+    {tags.map(({ name }) => <><a href={withBase(tagPath(name))}>#{name}</a>{' '}</>)}
   </div>
 </section>}

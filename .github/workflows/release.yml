@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build (for example v1.6.6)
+        description: Existing version tag to build (for example v1.6.8)
         required: true
         type: string
 
@@ -91,15 +91,17 @@ jobs:
           解压主题包后进入 `astro-theme-aero/`，运行 `npm ci` 和 `npm run dev`，按中英文文档配置博客。
           Extract the theme package, enter `astro-theme-aero/`, run `npm ci` and `npm run dev`, and follow the included guides.
 
-          ### v1.6.6 — Restore previous/next track controls in iOS Media Session
+          ### v1.6.8 — Progressive JS widget mounting and text browser compatibility
 
-          - 修复 iOS Safari 与控制中心 / 锁屏界面将系统音乐控件显示为快退/快进 10 秒而非上一首/下一首的问题：抽离 `src/scripts/media-session.ts`（`createMediaSessionController`），仅注册 `play`、`pause`、`previoustrack`、`nexttrack` 与 `seekto`，并在初始化、切歌、`resync()` 及 `dispose()` 时显式清空 `seekbackward` / `seekforward`（保留进度条拖动与 `setPositionState` 非法时长防护，兼容 Chrome 109 与 Firefox 115 ESR）。
-          - Restore previous-track and next-track controls in iOS Safari and Control Center by extracting `createMediaSessionController` (`src/scripts/media-session.ts`), registering only `play`, `pause`, `previoustrack`, `nexttrack`, and `seekto`, and explicitly clearing `seekbackward` / `seekforward` on init, track/capability changes, `resync()`, and `dispose()` (preserving `setPositionState` duration guards and Chrome 109 / Firefox 115 ESR compatibility).
-          - 更新 `src/scripts/music.ts`，在 Astro 视图过渡复用持久化播放器时于 `astro:page-load` 调用 `resyncMediaSession()` 重新同步系统控件状态；新增 `tools/test/media-session.test.mjs` 单元测试并纳入 `npm run test:playlist`（已在真机 iOS 部署验证）。
-          - Update `src/scripts/music.ts` to call `resyncMediaSession()` on `astro:page-load` when reusing the persisted player across Astro View Transitions, and add unit tests in `tools/test/media-session.test.mjs` under `npm run test:playlist` (verified on real iOS playback).
+          - 将侧栏与移动端交互挂件（`#mobile-menu-btn`、`[data-avatar-mount]`、`MusicWidget`、`ThemeSwitcher`）从静态 HTML 移出，在 `sidebar.ts`、`music.ts` 与 `theme.ts` 中通过 `window.CSS?.supports?.('--a', '0')` 叠加 Astro 模块脚本按需挂载（不使用 `<template>`），在 `astro:before-swap`（针对 `event.newDocument`）与 `astro:page-load` 保持幂等挂载及 `transition:persist` 音乐续播完整；并在 `_profile.scss`（`90px`）与 `_music.scss`（`158px`）增加 `min-height` 占位防止首屏 CLS 抖动（IE11 下仍通过 `_legacy.scss` 隐藏）。
+          - Strip static interactive widget markup (`#mobile-menu-btn`, `[data-avatar-mount]`, `MusicWidget`, `ThemeSwitcher`) and mount them progressively in `sidebar.ts`, `music.ts`, and `theme.ts` behind `window.CSS?.supports?.('--a', '0')` without `<template>`, keeping `astro:before-swap` / `astro:page-load` idempotent and `transition:persist` audio continuous, while reserving `.avatar-widget` (`90px`) and `.music-widget` (`158px`) `min-height` placeholders to prevent CLS (still hidden in IE11 via `_legacy.scss`).
+          - 优化终端纯文字浏览器（`w3m` / `lynx` / `links`）阅读体验：在 `BaseLayout.astro` 的 `<main id="main-content">` 内增加 `<a name="main-content"></a>` 兼容 `w3m` 页内跳转；将 `Header.astro` 导航 `<img class="icon">` 替换为 CSS 背景图标 `<span class="icon">`；在 `Sidebar.astro`、`ArchiveTags.astro` 与 `Pagination.astro` 的标签及分页链接之间补充显式空格，并为上一页/下一页链接补充 `sr-only` 文本标签（详见 ADR-0025）。
+          - Improve terminal text browser (`w3m`, `lynx`, `links`) reading order and markup: add `<a name="main-content"></a>` for `w3m` skip-link jumps, replace nav `<img class="icon">` with CSS background `<span class="icon">` in `Header.astro` and `_header.scss`, add explicit spaces between tag/pagination links in `Sidebar.astro`, `ArchiveTags.astro`, and `Pagination.astro`, and add `sr-only` labels to previous/next pagination links (see ADR-0025).
 
           **升级说明 / Upgrade notes**
 
+          - 文章页已在真实 `w3m -dump` 与 `lynx -dump` 输出验证，确认正文前置顺序及无多余按钮/圆点/挂件碎片；多页分页条、`links` 与新一轮跨浏览器（IE6–IE11 / Chrome 109 / Firefox 115 ESR）实机复验待后续补充。
+          - Verified with live `w3m -dump` and `lynx -dump` outputs on post pages; multi-page pagination, `links`, and another pass of IE6–IE11 / Chrome 109 / Firefox 115 ESR real-device checks remain pending.
           - 升级后运行 `npm ci`；NAS 用户从实际使用的同一份主题源码重建 Publisher 镜像，以保持工具链与依赖清单一致。
           - After upgrading, run `npm ci`. NAS users should rebuild the Publisher image from the exact theme source in use so package manifests remain aligned.
 

@@ -1,4 +1,4 @@
-import { musicConfig, type PlaybackMode } from '../config/music.config';
+import { musicConfig, playbackModes, type PlaybackMode } from '../config/music.config';
 import { siteConfig } from '../config/site.config';
 import { getUi } from '../i18n/ui';
 import { withBase } from './paths';
@@ -15,7 +15,164 @@ const formatTime = (seconds: number) => {
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
 };
 
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs?: Record<string, string | boolean>,
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [key, value] of Object.entries(attrs)) {
+      if (value === true) node.setAttribute(key, '');
+      else if (value !== false) node.setAttribute(key, value);
+    }
+  }
+  node.append(...children);
+  return node;
+}
+
+function buildPlayerDom(player: HTMLElement) {
+  const rawMode = player.dataset.playbackMode as PlaybackMode;
+  const initialMode = playbackModes.includes(rawMode) ? rawMode : musicConfig.defaultPlaybackMode;
+  const nextMode = playbackModes[(playbackModes.indexOf(initialMode) + 1) % playbackModes.length];
+
+  const loader = el('span', {
+    class: 'music-loader',
+    role: 'status',
+    'aria-label': ui.audioLoading,
+    'aria-hidden': 'true',
+  });
+  loader.style.backgroundImage = `url(${JSON.stringify(withBase('/image/music-spinner.gif'))})`;
+
+  const audio = el('audio', { 'data-audio': true, preload: 'auto' });
+  const content = el(
+    'div',
+    { class: 'player-content' },
+    el(
+      'div',
+      { class: 'song-info' },
+      el(
+        'div',
+        { class: 'info-bg album-art', 'data-cover': true },
+        el('img', {
+          class: 'music-cover',
+          'data-cover-image': true,
+          src: withBase(musicConfig.defaultCover),
+          alt: '',
+          width: '60',
+          height: '60',
+        }),
+        loader,
+      ),
+      el(
+        'div',
+        { class: 'info-bg title-bar', 'data-track-info': true, title: ui.playlistLoading },
+        el('div', { class: 'song-title-viewport', 'data-title-viewport': true }, el('span', { class: 'song-title', 'data-title': true }, ui.playlistLoading)),
+      ),
+    ),
+    el(
+      'div',
+      { class: 'info-bg progress-container' },
+      el('div', { class: 'progress-bar', 'data-progress': true }),
+      el('input', {
+        class: 'music-seek',
+        'data-seek': true,
+        type: 'range',
+        min: '0',
+        max: '100',
+        step: '0.1',
+        value: '0',
+        disabled: true,
+        'aria-label': ui.seek,
+        'aria-valuetext': '0:00 / 0:00',
+      }),
+    ),
+    el(
+      'div',
+      { class: 'music-controls' },
+      el(
+        'div',
+        { class: 'controls' },
+        el('button', { class: 'button play-btn', 'data-play': true, type: 'button', disabled: true, 'aria-label': ui.playNoTracks }, el('span', { class: 'ri-play-large-fill', 'aria-hidden': 'true' })),
+        el('button', { class: 'button ctrl-btn', 'data-previous': true, type: 'button', disabled: true, 'aria-label': ui.previousTrack }, el('span', { class: 'ri-skip-back-fill', 'aria-hidden': 'true' })),
+        el('button', { class: 'button ctrl-btn', 'data-next': true, type: 'button', disabled: true, 'aria-label': ui.nextTrack }, el('span', { class: 'ri-skip-forward-fill', 'aria-hidden': 'true' })),
+        el(
+          'button',
+          {
+            class: 'button ctrl-btn',
+            'data-playlist-toggle': true,
+            type: 'button',
+            'aria-label': ui.openPlaylist,
+            title: ui.openPlaylist,
+            'aria-expanded': 'false',
+            'aria-controls': 'music-playlist',
+          },
+          el('span', { class: 'ri-play-list-line', 'aria-hidden': 'true' }),
+        ),
+      ),
+    ),
+    el(
+      'div',
+      { class: 'playlist-accordion', 'data-playlist-panel': true, id: 'music-playlist', inert: true, hidden: true },
+      el(
+        'div',
+        { class: 'playlist-accordion-inner' },
+        el(
+          'div',
+          { class: 'win7-window glass playlist-window', role: 'region', 'aria-labelledby': 'playlist-title' },
+          el(
+            'div',
+            { class: 'win7-title-bar' },
+            el('div', { class: 'win7-title-bar-text', id: 'playlist-title' }, ui.playlist),
+            el(
+              'div',
+              { class: 'win7-title-bar-controls' },
+              el('button', { type: 'button', class: 'win7-close-btn', 'data-playlist-close': true, 'aria-label': ui.closePlaylist, title: ui.closePlaylist }),
+            ),
+          ),
+          el(
+            'div',
+            { class: 'win7-window-body playlist-window-body' },
+            el(
+              'div',
+              { class: 'playlist-heading' },
+              el(
+                'div',
+                { class: 'playlist-actions' },
+                el(
+                  'button',
+                  { class: 'win7-btn playlist-refresh', 'data-playlist-refresh': true, type: 'button', disabled: true },
+                  el('span', { class: 'ri-refresh-line', 'aria-hidden': 'true' }),
+                  el('span', { 'data-refresh-label': true }, ui.refreshPlaylist),
+                ),
+                el(
+                  'button',
+                  {
+                    class: 'win7-btn playlist-mode',
+                    'data-playback-mode-toggle': true,
+                    type: 'button',
+                    'aria-label': ui.playbackModeButton(ui.playbackModes[initialMode], ui.playbackModes[nextMode]),
+                    title: ui.playbackModes[initialMode],
+                  },
+                  el('span', { class: playbackModeIcons[initialMode], 'data-playback-mode-icon': true, 'aria-hidden': 'true' }),
+                  el('span', { 'data-playback-mode-label': true }, ui.playbackModes[initialMode]),
+                ),
+              ),
+            ),
+            el('ol', { class: 'playlist-items has-scrollbar' }),
+            el('p', { class: 'playlist-feedback', 'data-playlist-feedback': true, role: 'status' }, ui.playlistLoading),
+          ),
+        ),
+      ),
+    ),
+    el('span', { class: 'sr-only', 'data-status': true, role: 'status', 'aria-live': 'polite' }),
+  );
+
+  player.append(audio, content);
+}
+
 function mountPlayer(player: HTMLElement) {
+  if (!player.querySelector('[data-audio]')) buildPlayerDom(player);
   const events = new AbortController();
   const { signal } = events;
   const audio = player.querySelector<HTMLAudioElement>('[data-audio]')!;
@@ -208,6 +365,7 @@ function mountPlayer(player: HTMLElement) {
 
 let active: { player: HTMLElement; dispose: () => void; resyncMediaSession: () => void } | undefined;
 function initializePlayer() {
+  if (!window.CSS?.supports?.('--a', '0')) return;
   const player = document.querySelector<HTMLElement>('[data-music-player]');
   if (player && active?.player === player) {
     active.resyncMediaSession();
@@ -216,5 +374,7 @@ function initializePlayer() {
   active?.dispose();
   active = player ? { player, ...mountPlayer(player) } : undefined;
 }
-initializePlayer();
-document.addEventListener('astro:page-load', initializePlayer);
+if (window.CSS?.supports?.('--a', '0')) {
+  initializePlayer();
+  document.addEventListener('astro:page-load', initializePlayer);
+}

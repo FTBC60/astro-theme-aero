@@ -51,11 +51,8 @@ const themeInit = `
     <a class="sr-only skip-link" href="#main-content">{ui.skipToContent}</a>
     <div class="container">
       <Header />
-      <button class="button mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label={ui.openSidebar} aria-controls="sidebar" aria-expanded="false">
-        <span class="menu-icon ri-menu-fill" aria-hidden="true"></span>
-      </button>
       <div class="main-layout">
-        <main id="main-content" tabindex="-1"><slot /></main>
+        <main id="main-content" tabindex="-1"><a name="main-content"></a><slot /></main>
         <Sidebar />
         <div class="sidebar-mask" id="sidebar-mask" aria-hidden="true"></div>
       </div>

@@ -30,7 +30,7 @@ These retrospective ADRs document the static theme and the earlier dynamic exper
 | [0022](0022-streamline-trust-boundaries-and-publisher-checks.md) | 收敛内部信任边界并精简发布器及工具包过度防御校验 | 已采用；两轮精简已落地，本地类型检查与发行测试通过 |
 | [0023](0023-embedded-tools-same-origin-sandbox.md) | 为内嵌前端工具 `iframe` 启用 `allow-same-origin` 权限 | 已采用；本地发行测试、类型检查与静态构建通过，Ruffle 等工具实机兼容待验 |
 | [0024](0024-native-astro-pipeline-and-minimal-publisher.md) | 回归 Astro 原生内容管线并重写零复制极简发布器 | 已采用；本地 128 项发行测试、类型检查与静态构建通过，Linux 容器 `flock` 与 Docker 构建待验 |
-| [0025](0025-legacy-ie-and-text-browser-compatibility.md) | 同一 HTML 与渐进增强 CSS 兼容 IE6–IE11 及纯文字终端浏览器 | 已采用；最终检查、构建与产物核对通过，IE11 实机反馈微调已合入，IE6–IE9 与终端浏览器实测待补 |
+| [0025](0025-legacy-ie-and-text-browser-compatibility.md) | 同一 HTML、渐进增强 CSS 与现代端按需挂载兼容 IE6–IE11 及纯文字终端浏览器 | 已采用；146 项发行测试、类型检查、8 页构建与产物核对通过，线上文章页 `w3m`/`lynx` dump 实测正常，IE11 首轮微调已合入，新一轮 IE 与交互复验待补 |
 
 [变更追溯表](HISTORY.md)记录各阶段修改及提交，包括未单独立 ADR 的界面、归档和播放器修复。[恢复依据](SOURCES.md)记录本机会话文件、消息位置、证据边界和缺口。
 

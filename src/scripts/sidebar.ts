@@ -1,10 +1,62 @@
 import { siteConfig } from '../config/site.config';
 import { getUi } from '../i18n/ui';
+import { withBase } from './paths';
+
 const ui = getUi(siteConfig.lang);
 let dispose = () => {};
 
+function mountSidebar(doc: Document = document) {
+  const mainLayout = doc.querySelector<HTMLElement>('.main-layout');
+  if (mainLayout && !doc.querySelector('#mobile-menu-btn')) {
+    const button = doc.createElement('button');
+    button.className = 'button mobile-menu-btn';
+    button.id = 'mobile-menu-btn';
+    button.type = 'button';
+    button.setAttribute('aria-label', ui.openSidebar);
+    button.setAttribute('aria-controls', 'sidebar');
+    button.setAttribute('aria-expanded', 'false');
+    const icon = doc.createElement('span');
+    icon.className = 'menu-icon ri-menu-fill';
+    icon.setAttribute('aria-hidden', 'true');
+    button.append(icon);
+    mainLayout.before(button);
+  }
+
+  const avatarMount = doc.querySelector<HTMLElement>('[data-avatar-mount]');
+  if (avatarMount && avatarMount.childElementCount === 0) {
+    const avatarSrc = siteConfig.avatar.trim();
+    const avatarInitial = Array.from(siteConfig.author.trim())[0]?.toUpperCase() || '?';
+    const avatarBg = doc.createElement('div');
+    avatarBg.className = avatarSrc ? 'avatar-bg' : 'avatar-bg is-fallback';
+
+    const link = doc.createElement('a');
+    link.href = withBase(siteConfig.avatarLink);
+    link.setAttribute('aria-label', siteConfig.avatarLink === '/' ? ui.backHome : ui.visitAuthor(siteConfig.author));
+
+    if (avatarSrc) {
+      const img = doc.createElement('img');
+      img.src = withBase(avatarSrc);
+      img.alt = ui.authorAvatar(siteConfig.author);
+      img.className = 'profile-img';
+      img.width = 110;
+      img.height = 110;
+      link.append(img);
+    }
+
+    const fallback = doc.createElement('span');
+    fallback.className = 'avatar-fallback';
+    fallback.setAttribute('aria-hidden', 'true');
+    fallback.textContent = avatarInitial;
+
+    link.append(fallback);
+    avatarBg.append(link);
+    avatarMount.append(avatarBg);
+  }
+}
+
 function initializeSidebar() {
   dispose();
+  mountSidebar();
   const controller = new AbortController();
   const { signal } = controller;
   dispose = () => controller.abort();
@@ -64,6 +116,11 @@ function initializeSidebar() {
   }
 }
 
-initializeSidebar();
-document.addEventListener('astro:before-swap', () => dispose());
-document.addEventListener('astro:page-load', initializeSidebar);
+if (window.CSS?.supports?.('--a', '0')) {
+  initializeSidebar();
+  document.addEventListener('astro:before-swap', (event) => {
+    dispose();
+    mountSidebar(event.newDocument);
+  });
+  document.addEventListener('astro:page-load', initializeSidebar);
+}

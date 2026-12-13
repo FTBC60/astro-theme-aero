@@ -21,7 +21,7 @@ const ui = getUi(siteConfig.lang);
             role={!item.href ? 'link' : undefined}
           >
             <span class="nav-text">
-              <img src={withBase(item.icon)} alt="" class="icon" width="24" height="24" />
+              <span class="icon" aria-hidden="true" style={`background-image: url(${JSON.stringify(withBase(item.icon))})`}></span>
               <span>{typeof item.label === 'string' ? item.label : item.label[siteConfig.lang]}</span>
             </span>
           </a>
