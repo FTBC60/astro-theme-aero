@@ -212,7 +212,7 @@ function mountPlayer(player: HTMLElement) {
     const overflow = Math.max(0, title.scrollWidth - titleViewport.clientWidth);
     info.classList.toggle('has-long-title', overflow > 1);
     info.style.setProperty('--song-overflow', `${overflow}px`);
-    info.style.setProperty('--song-marquee-duration', `${Math.max(8, 4 + overflow / 30) - 5}s`);
+    info.style.setProperty('--song-marquee-duration', `${Math.max(3, overflow / 30 - 1)}s`);
   };
   const titleResizeObserver = new ResizeObserver(updateTitleOverflow);
   titleResizeObserver.observe(titleViewport);

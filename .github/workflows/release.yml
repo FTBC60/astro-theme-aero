@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build (for example v1.6.9)
+        description: Existing version tag to build (for example v1.7.0)
         required: true
         type: string
 
@@ -91,12 +91,14 @@ jobs:
           解压主题包后进入 `astro-theme-aero/`，运行 `npm ci` 和 `npm run dev`，按中英文文档配置博客。
           Extract the theme package, enter `astro-theme-aero/`, run `npm ci` and `npm run dev`, and follow the included guides.
 
-          ### v1.6.9 — README legacy browser previews and `:root` inline token style
+          ### v1.7.0 — Playlist hover repaint/jitter, marquee timing, and palette picker fixes
 
-          - 优化根目录 `README.md`：新增 Internet Explorer 预览截图（`docs/assets/astro_theme_aero_ie_frontpage.webp`、`docs/assets/astro_theme_aero_ie_about.webp`）与 Lynx / w3m 终端文本浏览器输出折叠示例，并补充中英文渐进增强与兼容说明。
-          - Update `README.md` with Internet Explorer preview screenshots (`docs/assets/astro_theme_aero_ie_frontpage.webp`, `docs/assets/astro_theme_aero_ie_about.webp`), collapsible Lynx/w3m terminal dump examples, and updated bilingual legacy-browser feature descriptions.
-          - 调整 `src/layouts/BaseLayout.astro`：将默认配色与壁纸 CSS 变量由 `<html>` 元素的 `style` 属性迁移至 `<head>` 内的 `<style is:inline>` `:root` 规则中输出。
-          - Move default theme token and wallpaper CSS variables in `src/layouts/BaseLayout.astro` from the `<html>` `style` attribute into an inline `<style>` `:root` rule inside `<head>`.
+          - 修复 Windows Chromium 内核在小数 DPI 缩放（如 1.25x）下首次悬停歌单列表项时出现的 1px 水平重绘接缝与文字跳动问题（`src/styles/_partial/_widgets/_music.scss`）：为 `.playlist-items` 增加 `transform: translateZ(0)` 隔离合成层，为 `.playlist-track-title`（`16px`）和 `.playlist-track-artist`（`14px`）设置明确整数 `line-height`，并将 `.playlist-track` 垂直内边距调整为 `4px 7px` 使单行/双行行高对齐整数设备像素。
+          - Fix a 1px horizontal repaint seam and hover text jitter in Windows Chromium under fractional DPI scaling (e.g. 1.25x) in `src/styles/_partial/_widgets/_music.scss` by isolating `.playlist-items` into its own compositor layer (`transform: translateZ(0)`), setting explicit integer `line-height` values (`16px` on `.playlist-track-title`, `14px` on `.playlist-track-artist`), and adjusting `.playlist-track` vertical padding to `4px 7px`.
+          - 调整歌曲标题过长时的跑马灯滚动时长计算（`src/scripts/music.ts`）：将 `--song-marquee-duration` 改为 `Math.max(3, overflow / 30 - 1)s`，改善长标题的滑动速度与响应。
+          - Adjust song title marquee duration calculation in `src/scripts/music.ts` to `Math.max(3, overflow / 30 - 1)s` for smoother scrolling of long track titles.
+          - 同步主题配色器中隐藏取色框的初始值与当前选中主题色（`src/scripts/theme.ts`），并移除“编辑颜色”按钮中冗余的内联四色图标 SVG 以统一纯文本 Windows 7 按钮样式。
+          - Initialize `[data-custom-color-input]` from `currentColor.toLowerCase()` instead of a hardcoded hex value in `src/scripts/theme.ts`, and remove the redundant inline four-color SVG icon from the Edit Colors button.
 
           **升级说明 / Upgrade notes**
 

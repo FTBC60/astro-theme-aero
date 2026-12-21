@@ -163,19 +163,13 @@ function mountSwitcher(doc: Document = document) {
 
               <div class="paint-footer-bar">
                 <label class="win7-btn paint-edit-colors-btn" data-edit-colors-trigger>
-                  <svg class="paint-edit-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                    <rect x="2" y="2" width="9" height="9" fill="#ed1c24" stroke="#555" stroke-width="1" />
-                    <rect x="13" y="2" width="9" height="9" fill="#22b14c" stroke="#555" stroke-width="1" />
-                    <rect x="2" y="13" width="9" height="9" fill="#00a2e8" stroke="#555" stroke-width="1" />
-                    <rect x="13" y="13" width="9" height="9" fill="#fff200" stroke="#555" stroke-width="1" />
-                  </svg>
                   <span>${escapeHtml(ui.editColorsLabel)}</span>
                   <input
                     id="aero-custom-color"
                     type="color"
                     class="sr-only"
                     data-custom-color-input
-                    value="#3c7fb1"
+                    value="${escapeHtml(currentColor.toLowerCase())}"
                     aria-label="${escapeHtml(ui.editColorsLabel)}"
                   />
                 </label>
